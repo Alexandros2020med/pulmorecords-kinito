@@ -1,0 +1,35 @@
+/* PulmoRecords κινητό - shell.css v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
+.hide { display: none !important; }
+#bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; background: #2C2C2A; color: #fff;
+       padding: calc(env(safe-area-inset-top) + 8px) 10px 8px; min-height: 56px; }
+#ttl { flex: 1; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button { font: 600 16px "Segoe UI", system-ui, Roboto, sans-serif; border: 0; border-radius: 999px; padding: 12px 20px; min-height: 48px; cursor: pointer; }
+button.ghost { background: transparent; color: #fff; padding: 10px 12px; }
+button.ghost:active { background: #4A4A46; }
+button.main { background: #DDF25C; color: #2C2C2A; width: 100%; margin-top: 12px; }
+button.soft { background: #F7F6F2; color: #2C2C2A; width: 100%; }
+button.danger { color: #9B2C1F; }
+button.main.danger { background: #F9D3CF; color: #7A1E14; }
+button:disabled { opacity: .5; }
+main { padding: 12px 14px 30px; max-width: 720px; margin: 0 auto; }
+.box { background: #F7F6F2; border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.box h2 { margin: 0 0 8px; font-size: 18px; }
+.info { margin: 0 0 6px; }
+label { display: block; font-size: 14px; color: #5F5E5A; margin: 10px 0 6px; }
+input[type=password], input[type=search] { width: 100%; font-size: 18px; padding: 13px 14px; border: 1px solid #D3D1C7; border-radius: 14px; background: #fff; color: #2C2C2A; }
+input:focus { outline: 2px solid #2C2C2A; outline-offset: 1px; }
+.msg { color: #9B2C1F; font-weight: 600; min-height: 1.4em; margin: 10px 0 0; }
+.actions { display: grid; gap: 10px; margin-top: 18px; }
+.muted { color: #5F5E5A; font-size: 14px; margin: 8px 2px; }
+#list { background: #F7F6F2; border-radius: 18px; overflow: hidden; }
+.row { display: block; width: 100%; text-align: left; background: transparent; border-radius: 0; border-bottom: 1px solid #E3E1D9; padding: 12px 16px; min-height: 56px; font-weight: 400; }
+.row:last-child { border-bottom: 0; }
+.row:active { background: #fff; }
+.row b { font-weight: 600; }
+.row small { display: block; color: #5F5E5A; font-size: 13.5px; margin-top: 2px; }
+.empty { padding: 16px; color: #5F5E5A; }
+#pat { padding-top: 2px; }
+.ver { text-align: center; color: #8A8984; font-size: 12px; margin: 0 0 18px; }

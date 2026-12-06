@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2C2C2A">
+<title>PulmoRecords κινητό</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<!-- PulmoRecords κινητό - shell v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
+     (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
+<header id="bar">
+  <button id="btnBack" class="ghost hide" type="button" aria-label="Λίστα">‹ Λίστα</button>
+  <div id="ttl">PulmoRecords κινητό</div>
+  <button id="btnLock" class="ghost hide" type="button">Κλείδωμα</button>
+</header>
+<main>
+  <!-- no data yet / locked -->
+  <section id="scrLock" class="scr hide">
+    <div class="box">
+      <p id="lockInfo" class="info"></p>
+      <form id="frmUnlock" class="hide" autocomplete="off">
+        <label for="pw">Κωδικός</label>
+        <input id="pw" type="password" autocomplete="current-password" inputmode="text" spellcheck="false">
+        <button id="btnUnlock" class="main" type="submit">Ξεκλείδωμα</button>
+        <p id="pwMsg" class="msg" role="alert"></p>
+      </form>
+    </div>
+    <div class="actions">
+      <button id="btnUpdate1" class="soft" type="button">Ενημέρωση</button>
+      <button id="btnWipe1" class="soft danger hide" type="button">Διαγραφή δεδομένων από το κινητό</button>
+    </div>
+  </section>
+  <!-- patient list -->
+  <section id="scrList" class="scr hide">
+    <input id="q" type="search" placeholder="Επώνυμο, όνομα, ID ή ημ. γέννησης" autocomplete="off" spellcheck="false" aria-label="Αναζήτηση">
+    <p id="dataLine" class="muted"></p>
+    <div id="list" role="list"></div>
+    <div class="actions">
+      <button id="btnUpdate2" class="soft" type="button">Ενημέρωση</button>
+      <button id="btnWipe2" class="soft danger" type="button">Διαγραφή δεδομένων από το κινητό</button>
+    </div>
+  </section>
+  <!-- one patient (drawn by the renderer of PulmoRecords that travels inside the file) -->
+  <section id="scrPat" class="scr hide"><div id="pat"></div></section>
+  <!-- shell too old for the data file -->
+  <section id="scrOld" class="scr hide">
+    <div class="box"><h2>Χρειάζεται ενημέρωση εφαρμογής</h2>
+      <p>Το αρχείο δεδομένων είναι νεότερο από αυτή την εφαρμογή. Ανοίξτε τη διεύθυνση της εφαρμογής στο Chrome με σύνδεση στο
+        διαδίκτυο, ώστε να φορτωθεί η νέα έκδοση, και ξαναπατήστε «Ενημέρωση».</p></div>
+  </section>
+  <!-- confirm (in-app, no browser dialogs) -->
+  <section id="scrAsk" class="scr hide">
+    <div class="box"><p id="askText"></p>
+      <button id="askYes" class="main danger" type="button">Διαγραφή</button>
+      <button id="askNo" class="soft" type="button">Άκυρο</button></div>
+  </section>
+</main>
+<input id="file" type="file" class="hide">
+<p id="ver" class="ver">εφαρμογή 1.0</p>
+<script src="shell.js"></script>
+</body>
+</html>
