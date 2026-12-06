@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<!-- PulmoRecords κινητό - shell v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
+<!-- PulmoRecords κινητό - shell v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
      (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
 <header id="bar">
   <button id="btnBack" class="ghost hide" type="button" aria-label="Λίστα">‹ Λίστα</button>
@@ -65,8 +65,19 @@
       <button id="askNo" class="soft" type="button">Άκυρο</button></div>
   </section>
 </main>
+<!-- v1.3: «Ενέργειες» - the sheet with the tick boxes and the «Αναίρεση» bar (in the app, no browser dialogs) -->
+<section id="sheet" class="hide" role="dialog" aria-modal="true" aria-labelledby="shTtl">
+  <div class="sh"><h2 id="shTtl">Ενέργειες</h2><div id="shWho"></div>
+    <div id="shList"></div>
+    <label for="shNote">Σημείωση (προαιρετικά· γίνεται ξεχωριστή ενέργεια)</label>
+    <textarea id="shNote" rows="2" maxlength="300"></textarea>
+    <p id="shMsg" class="msg" role="alert"></p>
+    <div class="shb"><button id="shCancel" class="soft" type="button">Άκυρο</button><button id="shAdd" class="main" type="button">Προσθήκη</button></div>
+  </div>
+</section>
+<div id="snack" class="hide" role="status"><span id="snackTxt"></span><button id="snackUndo" type="button">Αναίρεση</button></div>
 <input id="file" type="file" class="hide">
-<p id="ver" class="ver">εφαρμογή 1.2</p>
+<p id="ver" class="ver">εφαρμογή 1.3</p>
 <script src="shell.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* PulmoRecords κινητό - shell.css v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+/* PulmoRecords κινητό - shell.css v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
@@ -56,3 +56,29 @@ html.dark .chipf { background: #2C2C2A; color: #ECEBE6; border-color: #44443F; }
 html.dark .chipf.on { background: #DDF25C; color: #2C2C2A; border-color: #DDF25C; }
 html.dark .tg { background: #4A3510; color: #FFE0A3; }
 html.dark .ver { color: #8A8984; }
+/* v1.3 (06/12/2026 night): «Ενέργειες» sheet + «Αναίρεση» bar; dark mode: the list names (buttons do not inherit colour) */
+body.noscroll { overflow: hidden; }
+#sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+#sheet .sh { background: #F7F6F2; width: 100%; max-width: 720px; margin: 0 auto; border-radius: 18px 18px 0 0; max-height: 92vh; display: flex; flex-direction: column; padding: 14px 14px calc(env(safe-area-inset-bottom) + 12px); }
+#sheet h2 { margin: 0; font-size: 18px; }
+#shWho { font-size: 14px; color: #5F5E5A; }
+#shList { overflow-y: auto; flex: 1; margin: 8px 0 4px; -webkit-overflow-scrolling: touch; }
+.sk { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 2px 4px; font-size: 16px; color: #2C2C2A; border-bottom: 1px solid #E3E1D9; cursor: pointer; }
+.sk input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: #2C2C2A; }
+.ssub { padding-left: 36px; }
+.sk.ss { min-height: 44px; font-size: 15.5px; }
+#shNote { width: 100%; font: 16px/1.4 "Segoe UI", system-ui, Roboto, sans-serif; padding: 10px 12px; border: 1px solid #D3D1C7; border-radius: 12px; min-height: 64px; resize: vertical; background: #fff; color: #2C2C2A; }
+.shb { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.shb button.main { margin-top: 0; }
+#snack { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 14px); z-index: 25; max-width: 696px; margin: 0 auto; background: #2C2C2A; color: #fff; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 16px; }
+#snackTxt { flex: 1; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#snackUndo { background: transparent; color: #DDF25C; min-height: 44px; padding: 8px 14px; }
+html.dark .row { color: #ECEBE6; }
+html.dark .ver { color: #A3A29B; }
+html.dark #sheet .sh { background: #2C2C2A; }
+html.dark #shWho { color: #B4B2A9; }
+html.dark .sk { color: #ECEBE6; border-bottom-color: #3A3A37; }
+html.dark .sk input { accent-color: #DDF25C; }
+html.dark #shNote { background: #1C1C1A; color: #ECEBE6; border-color: #44443F; }
+html.dark #snack { background: #ECEBE6; color: #1C1C1A; }
+html.dark #snackUndo { color: #3B6D11; }
