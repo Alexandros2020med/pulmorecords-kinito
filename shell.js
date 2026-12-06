@@ -1,4 +1,12 @@
-// PulmoRecords κινητό - shell.js v1.0 (06/12/2026, docs\plan-phone-app-2026-12-05.md «Night B»). Read-only phone viewer.
+// PulmoRecords κινητό - shell.js v1.2 (06/12/2026 evening): chips «Όλοι · N» / «Νοσηλευόμενοι τώρα · N»; with a file that carries
+//   the list values (D.round, export v1.3) and a renderer with TLR.roundList (timeline.js v1.8) the inpatient chip shows the
+//   «Λίστα ασθενών» of «Ασθενείς κλινικής» (cards drawn by the renderer in its own shadow root); tap -> patient page on «Νοσηλεία».
+//   Older files / renderers: the v1.1 list as before. SHELL_API stays 1.
+// v1.1 (06/12/2026 day run 2): chip «Νοσηλευόμενοι τώρα · N» above the list (patients with a current
+//   admission at export time, D.admNow of mobile_export v1.2; room + admission day; sorted by room), dark colours 19:00-07:00
+//   by the phone's clock (checked every 30 s and when the app comes back), navigator.storage.persist() after the first
+//   successful «Ενημέρωση» (result shown under the version line). SHELL_API stays 1: older files still open.
+// v1.0 (06/12/2026, docs\plan-phone-app-2026-12-05.md «Night B»). Read-only phone viewer.
 //   The shell is fixed and holds NO patient data. «Ενημέρωση» -> Android file picker (Google Drive) -> pulmorecords.prm (the
 //   encrypted export of PulmoRecords) -> password -> WebCrypto PBKDF2-SHA256 + AES-256-GCM (same parameters as the laptop,
 //   prm_crypto.py) -> the ENCRYPTED file is stored in IndexedDB (works offline); the decrypted data live only in memory.
@@ -7,12 +15,38 @@
 //   Auto-lock after 5 min idle or in the background; 5 wrong passwords -> 30 s wait. No network calls, no analytics.
 (function () {
   'use strict';
-  var SHELL_API = 1, VERSION = '1.0';
+  var SHELL_API = 1, VERSION = '1.2';
   var qs = new URLSearchParams(location.search);
   var LOCK_MS = Math.min(300000, (parseInt(qs.get('locksec'), 10) || 300) * 1000);   // tests may only shorten it
   var MAX_FAIL = 5, WAIT_MS = 30000;
   var $ = function (id) { return document.getElementById(id); };
-  var DATA = null, ENV = null, PENDING = null, rendJs = null, lastAct = Date.now(), hiddenAt = 0, curPid = null;
+  var DATA = null, ENV = null, PENDING = null, rendJs = null, lastAct = Date.now(), hiddenAt = 0, curPid = null, ADMF = false;
+
+  // ------------------------------------------------------------ v1.1: dark colours 19:00-07:00 (phone clock; ?clock=HH:MM only in tests)
+  var TESTCLOCK = /^[0-2][0-9]:[0-5][0-9]$/.test(qs.get('clock') || '') ? qs.get('clock') : null;
+  function nowHM() { if (TESTCLOCK) { var p = TESTCLOCK.split(':'); return [Number(p[0]), Number(p[1])]; } var d = new Date(); return [d.getHours(), d.getMinutes()]; }
+  function isDark() { var h = nowHM()[0]; return h >= 19 || h < 7; }
+  function theme() {
+    var dk = isDark();
+    document.documentElement.classList.toggle('dark', dk);
+    $('pat').classList.toggle('dark', dk);
+    $('rlist').classList.toggle('dark', dk);   // v1.2
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', dk ? '#161615' : '#2C2C2A');
+  }
+  if (TESTCLOCK) window.PRMTEST = { clock: function (hm) { TESTCLOCK = hm; theme(); return isDark(); } };
+
+  // ------------------------------------------------------------ v1.1: keep the stored file when Android runs short of space
+  function persistLine() {
+    var v = ''; try { v = localStorage.getItem('prm_persist') || ''; } catch (e) {}
+    $('ver').textContent = 'εφαρμογή ' + VERSION + (v === 'yes' ? ' · μόνιμη αποθήκευση' : v === 'no' ? ' · αποθήκευση όχι μόνιμη' : '');
+  }
+  function persist() {
+    if (!navigator.storage || !navigator.storage.persist) { try { localStorage.setItem('prm_persist', 'no'); } catch (e) {} persistLine(); return; }
+    navigator.storage.persisted().then(function (p) { return p || navigator.storage.persist(); }).then(function (g) {
+      try { localStorage.setItem('prm_persist', g ? 'yes' : 'no'); } catch (e) {}
+      persistLine();
+    }).catch(function () {});
+  }
 
   // ------------------------------------------------------------ IndexedDB (the encrypted file only)
   function idb() {
@@ -93,7 +127,7 @@
     decrypt(env, pw).then(function (data) {
       setFail({ n: 0, until: 0 });
       $('pw').value = '';
-      if (PENDING) { var keep = PENDING; return dbPut('file', JSON.stringify(keep)).then(function () { ENV = keep; PENDING = null; return data; }); }
+      if (PENDING) { var keep = PENDING; return dbPut('file', JSON.stringify(keep)).then(function () { ENV = keep; PENDING = null; persist(); return data; }); }   // v1.1: persist
       return data;
     }).then(function (data) {
       $('btnUnlock').disabled = false; $('pwMsg').textContent = '';
@@ -137,29 +171,51 @@
       return { p: p, key: norm([p.ln, p.fn, p.name, p.pid, p.code, dmy(p.dob), p.dob].join(' ')), sort: norm(p.ln + ' ' + p.fn) };
     }).sort(function (a, b) { return a.sort.localeCompare(b.sort, 'el'); });
     $('dataLine').textContent = 'Δεδομένα της ' + builtTxt(DATA.built) + ' · ' + INDEX.length + ' ασθενείς';
-    $('ttl').textContent = 'PulmoRecords κινητό';
+    var hasAdm = (DATA.patients || []).some(function (p) { return 'admNow' in p; });          // v1.1: export v1.2 or newer
+    var nAdm = INDEX.filter(function (x) { return x.p.admNow; }).length;
+    var R = roundOk(), nR = R ? DATA.round.pids.length : nAdm;   // v1.2: the list of «Ασθενείς κλινικής» when the file has it
+    $('chips').classList.toggle('hide', !hasAdm && !R);
+    $('chipAll').textContent = 'Όλοι · ' + INDEX.length;
+    $('chipAdm').textContent = 'Νοσηλευόμενοι τώρα · ' + nR;
+    if (!hasAdm && !R) ADMF = false;
+    $('chipAdm').classList.toggle('on', ADMF); $('chipAdm').setAttribute('aria-pressed', ADMF ? 'true' : 'false');
+    $('chipAll').classList.toggle('on', !ADMF); $('chipAll').setAttribute('aria-pressed', ADMF ? 'false' : 'true');
+    $('ttl').textContent = ADMF && R ? 'Λίστα ασθενών' : 'PulmoRecords κινητό';
     drawList();
     show('scrList');
   }
+  function roundOk() { return !!(DATA && DATA.round && DATA.round.pids && window.TLR && typeof window.TLR.roundList === 'function'); }
+  function drawRound() {   // v1.2: the renderer draws the cards (same CSS as the patient page, own shadow root)
+    var host = $('rlist'), root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}</style><div id="app"></div>';
+    try { window.TLR.roundList(DATA, root.getElementById('app'), function (pid) { openPatient(pid, true, 'hosp'); }); }
+    catch (e) { root.getElementById('app').innerHTML = '<p>Η λίστα δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
+  }
   function drawList() {
+    var RL = ADMF && roundOk();
+    ['q', 'dataLine', 'list'].forEach(function (id) { $(id).classList.toggle('hide', RL); });
+    $('rlist').classList.toggle('hide', !RL);
+    if (RL) { drawRound(); return; }
     var t = norm($('q').value).trim().split(/\s+/).filter(Boolean), h = '', n = 0;
-    INDEX.forEach(function (x) {
+    var L = ADMF ? INDEX.filter(function (x) { return x.p.admNow; }).sort(function (a, b) { var ra = a.p.admNow.room || '', rb = b.p.admNow.room || ''; return (!ra - !rb) || ra.localeCompare(rb, 'el', { numeric: true }) || a.sort.localeCompare(b.sort, 'el'); }) : INDEX;
+    L.forEach(function (x) {
       if (t.length && !t.every(function (w) { return x.key.indexOf(w) >= 0; })) return;
       n++;
-      var p = x.p;
-      h += '<button class="row" type="button" role="listitem" data-pid="' + p.pid + '"><b>' + esc(p.name) + '</b><small>ID ' + p.pid +
-        (p.dob ? ' · ' + dmy(p.dob) : '') + (p.age != null ? ' · ' + p.age + ' ετών' : '') + ((p.dx || []).length ? ' · ' + esc(p.dx.join(', ')) : '') + '</small></button>';
+      var p = x.p, a = p.admNow;
+      h += '<button class="row" type="button" role="listitem" data-pid="' + p.pid + '"><b>' + esc(p.name) + '</b>' + (a && !ADMF ? ' <span class="tg">νοσηλεύεται</span>' : '') +
+        (ADMF && a ? '<small>' + (a.room ? 'θάλ. ' + esc(a.room) + ' · ' : '') + (a.day ? 'ημέρα ' + a.day : '') + (a.d1 ? ' (από ' + dmy(a.d1) + ')' : '') + (a.dx ? ' · ' + esc(a.dx) : '') + '</small>' : '') +
+        '<small>ID ' + p.pid + (p.dob ? ' · ' + dmy(p.dob) : '') + (p.age != null ? ' · ' + p.age + ' ετών' : '') + ((p.dx || []).length ? ' · ' + esc(p.dx.join(', ')) : '') + '</small></button>';
     });
-    $('list').innerHTML = n ? h : '<div class="empty">Κανένας ασθενής δεν ταιριάζει.</div>';
+    $('list').innerHTML = n ? h : '<div class="empty">' + (ADMF ? 'Κανένας νοσηλευόμενος ασθενής στο αρχείο.' : 'Κανένας ασθενής δεν ταιριάζει.') + '</div>';
   }
-  function openPatient(pid, push) {
+  function openPatient(pid, push, tab) {
     if (!DATA) return;
     var p = (DATA.patients || []).filter(function (x) { return x.pid === pid; })[0];
     if (!p) return;
     curPid = pid;
     var host = $('pat'), root = host.shadowRoot || host.attachShadow({ mode: 'open' });
     root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}</style><div id="app"></div>';
-    try { window.TLR.render(p, root.getElementById('app')); }
+    try { window.TLR.render(p, root.getElementById('app'), tab ? { tab: tab } : undefined); }
     catch (e) { root.getElementById('app').innerHTML = '<p>Η σελίδα του ασθενή δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
     $('ttl').textContent = p.name;
     show('scrPat');
@@ -201,6 +257,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hiddenAt = Date.now(); }
     else if (DATA && hiddenAt && Date.now() - hiddenAt >= LOCK_MS) { lockScreen(); }
+    if (!document.hidden) theme();   // v1.1
   });
   setInterval(function () {
     if (!DATA) return;
@@ -219,9 +276,13 @@
   $('btnLock').addEventListener('click', function () { PENDING = null; lockScreen(); });
   $('btnBack').addEventListener('click', function () { if (history.state && history.state.p) history.back(); else listScreen(); });
   $('q').addEventListener('input', drawList);
+  function setAdmf(v) { ADMF = v; listScreen(); window.scrollTo(0, 0); }   // v1.2: two chips
+  $('chipAdm').addEventListener('click', function () { setAdmf(true); });
+  $('chipAll').addEventListener('click', function () { setAdmf(false); });
   $('list').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) openPatient(Number(b.getAttribute('data-pid')), true); });
   window.addEventListener('popstate', function () { if (DATA && $('scrPat').classList.contains('hide') === false) { curPid = null; listScreen(); } });
-  $('ver').textContent = 'εφαρμογή ' + VERSION;
+  persistLine();
+  theme(); setInterval(theme, 30000);   // v1.1: dark 19:00-07:00, switches while open
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   dbGet('file').then(function (t) {

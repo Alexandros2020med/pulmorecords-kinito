@@ -1,6 +1,6 @@
-// PulmoRecords κινητό - sw.js v1.0 (06/12/2026): offline cache of the SHELL files only (never patient data: the encrypted
+// PulmoRecords κινητό - sw.js v1.2 (06/12/2026 evening: new cache name for shell 1.2); v1.1 (06/12/2026 day run 2: new cache name for shell 1.1); v1.0 (06/12/2026): offline cache of the SHELL files only (never patient data: the encrypted
 //   file is kept in IndexedDB by shell.js). Cache first; a new version of the shell = a new CACHE name here.
-var CACHE = 'prm-shell-1.0';
+var CACHE = 'prm-shell-1.2';
 var FILES = ['./', 'index.html', 'shell.js', 'shell.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {

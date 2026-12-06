@@ -1,4 +1,4 @@
-/* PulmoRecords κινητό - shell.css v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+/* PulmoRecords κινητό - shell.css v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
@@ -33,3 +33,26 @@ input:focus { outline: 2px solid #2C2C2A; outline-offset: 1px; }
 .empty { padding: 16px; color: #5F5E5A; }
 #pat { padding-top: 2px; }
 .ver { text-align: center; color: #8A8984; font-size: 12px; margin: 0 0 18px; }
+/* v1.1: chip «Νοσηλευόμενοι τώρα», tag in the list */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }   /* v1.2 */
+#rlist { margin-bottom: 12px; }
+.chipf { width: auto; min-height: 44px; padding: 8px 16px; margin: 0; background: #F7F6F2; color: #2C2C2A; border: 1px solid #D3D1C7; font-size: 15px; }
+.chipf.on { background: #2C2C2A; color: #fff; border-color: #2C2C2A; }
+.tg { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #FFE7B3; color: #6B4500; font-size: 12.5px; font-weight: 600; }
+/* v1.1: dark colours 19:00-07:00 (class set by shell.js; the patient page follows through #pat.dark) */
+html.dark body { background: #1C1C1A; color: #ECEBE6; }
+html.dark #bar { background: #161615; }
+html.dark button.ghost:active { background: #3A3A37; }
+html.dark .box, html.dark #list, html.dark button.soft { background: #2C2C2A; color: #ECEBE6; }
+html.dark button.danger { color: #FF9C8F; }
+html.dark button.main.danger { background: #5C211A; color: #FFD9D3; }
+html.dark label, html.dark .muted, html.dark .row small, html.dark .empty { color: #B4B2A9; }
+html.dark input[type=password], html.dark input[type=search] { background: #2C2C2A; color: #ECEBE6; border-color: #44443F; }
+html.dark input:focus { outline-color: #DDF25C; }
+html.dark .msg { color: #FF9C8F; }
+html.dark .row { border-bottom-color: #3A3A37; }
+html.dark .row:active { background: #3A3A37; }
+html.dark .chipf { background: #2C2C2A; color: #ECEBE6; border-color: #44443F; }
+html.dark .chipf.on { background: #DDF25C; color: #2C2C2A; border-color: #DDF25C; }
+html.dark .tg { background: #4A3510; color: #FFE0A3; }
+html.dark .ver { color: #8A8984; }
