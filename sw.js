@@ -1,7 +1,7 @@
-// PulmoRecords κινητό - sw.js v1.3 (06/12/2026 night: new cache name for shell 1.3); v1.2 (06/12/2026 evening: new cache name for shell 1.2); v1.1 (06/12/2026 day run 2: new cache name for shell 1.1); v1.0 (06/12/2026): offline cache of the SHELL files only (never patient data: the encrypted
+// PulmoRecords κινητό - sw.js v1.4 (night 07->08/12/2026: shell 1.4, + config.js / drive.js; Google requests are never cached); v1.3 (06/12/2026 night: new cache name for shell 1.3); v1.2 (06/12/2026 evening: new cache name for shell 1.2); v1.1 (06/12/2026 day run 2: new cache name for shell 1.1); v1.0 (06/12/2026): offline cache of the SHELL files only (never patient data: the encrypted
 //   file is kept in IndexedDB by shell.js). Cache first; a new version of the shell = a new CACHE name here.
-var CACHE = 'prm-shell-1.3';
-var FILES = ['./', 'index.html', 'shell.js', 'shell.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'prm-shell-1.4';
+var FILES = ['./', 'index.html', 'shell.js', 'shell.css', 'config.js', 'drive.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -14,6 +14,11 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;       // nothing else is ever fetched
+  if (/config\.js$/.test(u.pathname)) {                                            // v1.4: the Google settings - network first (a new config.js counts at once)
+    e.respondWith(fetch(e.request).then(function (resp) { if (resp.ok) { var cp = resp.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); } return resp; })
+      .catch(function () { return caches.match(e.request, { ignoreSearch: true }); }));
+    return;
+  }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (r) {
     return r || fetch(e.request).then(function (resp) {
       if (resp.ok && FILES.indexOf(u.pathname.split('/').pop() || './') >= 0) { var cp = resp.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); }

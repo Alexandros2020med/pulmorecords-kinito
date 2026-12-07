@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2C2C2A">
@@ -14,14 +14,17 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<!-- PulmoRecords κινητό - shell v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
+<!-- PulmoRecords κινητό - shell v1.4 (night 07->08/12/2026: stale-file guard, red dot «νέο», round mode ‹ ›, Google Drive «Ενημέρωση» when config.js is filled in - Google only from accounts.google.com / apis.google.com / www.googleapis.com); v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
      (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
 <header id="bar">
   <button id="btnBack" class="ghost hide" type="button" aria-label="Λίστα">‹ Λίστα</button>
   <div id="ttl">PulmoRecords κινητό</div>
   <button id="btnLock" class="ghost hide" type="button">Κλείδωμα</button>
+  <button id="btnMenu" class="ghost hide" type="button" aria-label="Μενού" aria-haspopup="true">☰</button>
 </header>
 <main>
+  <!-- v1.4: messages on the screen (stale file, Google Drive) -->
+  <div id="note" class="note hide" role="status"><span id="noteTxt"></span><button id="noteBtn" class="soft hide" type="button"></button></div>
   <!-- no data yet / locked -->
   <section id="scrLock" class="scr hide">
     <div class="box">
@@ -51,7 +54,9 @@
     </div>
   </section>
   <!-- one patient (drawn by the renderer of PulmoRecords that travels inside the file) -->
-  <section id="scrPat" class="scr hide"><div id="pat"></div></section>
+  <section id="scrPat" class="scr hide"><div id="pat"></div>
+    <!-- v1.4: round mode (inpatients of «Λίστα ασθενών», by room) -->
+    <nav id="rnav" class="hide" aria-label="Επόμενος / προηγούμενος ασθενής"><button id="rnPrev" class="soft" type="button">‹ Προηγούμενος</button><span id="rnPos" aria-live="polite"></span><button id="rnNext" class="soft" type="button">Επόμενος ›</button></nav></section>
   <!-- shell too old for the data file -->
   <section id="scrOld" class="scr hide">
     <div class="box"><h2>Χρειάζεται ενημέρωση εφαρμογής</h2>
@@ -75,9 +80,22 @@
     <div class="shb"><button id="shCancel" class="soft" type="button">Άκυρο</button><button id="shAdd" class="main" type="button">Προσθήκη</button></div>
   </div>
 </section>
+<!-- v1.4: menu ☰ (only when Google Drive is configured in config.js) -->
+<section id="menu" class="hide" role="dialog" aria-modal="true" aria-label="Μενού">
+  <div class="sh"><h2>Μενού</h2><p id="mnState" class="muted"></p>
+    <div class="actions">
+      <button id="mnConnect" class="main" type="button">Σύνδεση με Google Drive</button>
+      <button id="mnPickDrive" class="soft hide" type="button">Επιλογή αρχείου στο Drive</button>
+      <button id="mnManual" class="soft" type="button">Επιλογή αρχείου από το κινητό</button>
+      <button id="mnDisconnect" class="soft danger hide" type="button">Αποσύνδεση από Google</button>
+      <button id="mnClose" class="soft" type="button">Κλείσιμο</button>
+    </div></div>
+</section>
 <div id="snack" class="hide" role="status"><span id="snackTxt"></span><button id="snackUndo" type="button">Αναίρεση</button></div>
 <input id="file" type="file" class="hide">
-<p id="ver" class="ver">εφαρμογή 1.3</p>
+<p id="ver" class="ver">εφαρμογή 1.4</p>
+<script src="config.js"></script>
 <script src="shell.js"></script>
+<script src="drive.js"></script>
 </body>
 </html>

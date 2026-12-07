@@ -1,4 +1,12 @@
-// PulmoRecords κινητό - shell.js v1.3 (06/12/2026 night, TONIGHT.md items 3-4): «Ενέργειες» per inpatient on «Νοσηλεία» (renderer
+// PulmoRecords κινητό - shell.js v1.4 (night 07->08/12/2026, TONIGHT.md items 1, 9, 10, 2):
+//   1. stale-file guard: a file older than / equal to the stored one is not loaded («Φόρτωση παρ' όλα αυτά» for a rollback);
+//      the line «Δεδομένα της …» amber > 12 h (07:00-23:00 only), red > 48 h.
+//   9. red dot «νέο»: per patient + section a fingerprint of what the doctor last OPENED (encrypted like the «Ενέργειες»,
+//      IndexedDB 'seen'); after «Ενημέρωση» changed sections get a red dot (list row / «Λίστα ασθενών» card / tab / card title)
+//      + «N νέα»; opening the patient clears it. First load = no dots. Discharge / readmission resets, «Διαγραφή» erases.
+//   10. round mode: «‹ Προηγούμενος · 3 / 6 · Επόμενος ›» + swipe, in the order of «Λίστα ασθενών», same tab.
+//   2. Google Drive (drive.js + config.js): when configured, «Ενημέρωση» downloads the newest file; menu ☰. Hooks here.
+// v1.3 (06/12/2026 night, TONIGHT.md items 3-4): «Ενέργειες» per inpatient on «Νοσηλεία» (renderer
 //   timeline.js v1.9 calls back into the shell): the doctor's fixed list as tick boxes (several at once, antibiotic sub-ticks,
 //   «Σημείωση» = its own item), tick / ✕ or swipe (with «Αναίρεση» 5 s), carry-over to the next day, «N εκκρεμή» on the cards.
 //   Only on this phone, in IndexedDB, AES-GCM with the key of the data file; never sent, not in the export; deleted when the
@@ -20,7 +28,7 @@
 //   Auto-lock after 5 min idle or in the background; 5 wrong passwords -> 30 s wait. No network calls, no analytics.
 (function () {
   'use strict';
-  var SHELL_API = 1, VERSION = '1.3';
+  var SHELL_API = 1, VERSION = '1.4';
   var qs = new URLSearchParams(location.search);
   var LOCK_MS = Math.min(300000, (parseInt(qs.get('locksec'), 10) || 300) * 1000);   // tests may only shorten it
   var MAX_FAIL = 5, WAIT_MS = 30000;
@@ -31,6 +39,8 @@
   var TESTCLOCK = /^[0-2][0-9]:[0-5][0-9]$/.test(qs.get('clock') || '') ? qs.get('clock') : null;
   function nowHM() { if (TESTCLOCK) { var p = TESTCLOCK.split(':'); return [Number(p[0]), Number(p[1])]; } var d = new Date(); return [d.getHours(), d.getMinutes()]; }
   function isDark() { var h = nowHM()[0]; return h >= 19 || h < 7; }
+  var TESTNOW = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(qs.get('now') || '') ? qs.get('now') : null;   // v1.4: tests only (data age)
+  function nowMs() { return TESTNOW ? new Date(TESTNOW).getTime() : Date.now(); }
   function theme() {
     var dk = isDark();
     document.documentElement.classList.toggle('dark', dk);
@@ -83,10 +93,10 @@
       return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(saltB64), iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt', 'encrypt']);
     });
   }
-  function encJson(key, env, obj) {
+  function encJson(key, env, obj, fmt) {
     var iv = crypto.getRandomValues(new Uint8Array(12));
     return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, new TextEncoder().encode(JSON.stringify(obj))).then(function (ct) {
-      return { fmt: 'TODO1', salt: env.kdf.salt, iter: env.kdf.iter, iv: b64e(iv), ct: b64e(ct) };
+      return { fmt: fmt || 'TODO1', salt: env.kdf.salt, iter: env.kdf.iter, iv: b64e(iv), ct: b64e(ct) };
     });
   }
   function decJson(key, rec) {
@@ -249,7 +259,90 @@
     sheetClose();
     todoSave(); todoDraw();
   }
-  function todoReset() { FKEY = null; FENV = null; TODO = null; TDCUR = null; UNDO = null; snackHide(); sheetClose(); }
+  function todoReset() { FKEY = null; FENV = null; TODO = null; TDCUR = null; UNDO = null; SEEN = null; NEWS = {}; CURNEW = []; snackHide(); sheetClose(); }
+
+  // ------------------------------------------------------------ v1.4 (item 9): red dot «νέο» - ONLY on this phone, encrypted
+  //   SEEN.p[pid] = {a: AdmID or null, f: {section: fingerprint}} = what was in the file when the doctor last OPENED the patient.
+  //   NEWS[pid] = sections that differ in the file now. Fingerprints only (short hashes), no values.
+  var SECS = [['abx', 'Αντιβίωση', 'hosp'], ['micro', 'Μικροβιολογία', 'hosp'], ['labs', 'Εργαστηριακά', 'hosp'], ['abg', 'Αέρια αίματος', 'hosp'],
+    ['img', 'Απεικόνιση', 'hosp'], ['note', 'Τελευταία σημείωση', 'hosp'], ['spiro', 'Σπιρομετρήσεις', 'spiro']];
+  var SEEN = null, NEWS = {}, CURNEW = [];
+  function hsh(v) {
+    if (v == null || v === '' || (Array.isArray(v) && !v.filter(function (x) { return x != null && x !== ''; }).length)) return '';
+    var s = JSON.stringify(v), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + '.' + s.length;
+  }
+  function labLast(T) {        // the latest lab day only (the 7-day window moves by itself every day)
+    if (!T || !T.cols || !T.cols.length) return null;
+    var n = T.cols.length - 1;
+    return [T.cols[n].d].concat((T.rows || []).map(function (r) { return r.v ? r.v[n] : null; }));
+  }
+  function fpOf(p) {
+    var r = p.round || {}, hx = r.hx || {};
+    return { abx: hsh(r.abx), micro: hsh(r.micro), labs: hsh(labLast(r.lab7)), abg: hsh(r.abg), img: hsh(hx.img), note: hsh([r.note, r.noteAt]),
+      spiro: hsh((p.spiro || []).map(function (x) { return x.d; })) };
+  }
+  function seenLoad(pw) {
+    return dbGet('seen').then(function (rec) {
+      if (!rec || rec.fmt !== 'SEEN1') return null;
+      if (rec.salt === FENV.kdf.salt) return decJson(FKEY, rec);
+      return keyFor(pw, rec.salt, rec.iter).then(function (k) { return decJson(k, rec); });
+    }).catch(function () { return null; }).then(function (s) {
+      SEEN = s && s.p ? s : { v: 1, p: {} };
+      seenSync();
+      return seenSave();
+    });
+  }
+  function seenSync() {
+    NEWS = {};
+    if (!SEEN || !DATA) return;
+    var keep = {};
+    (DATA.patients || []).forEach(function (p) {
+      var f = fpOf(p), a = (p.round && p.round.adm) || null, s = SEEN.p[p.pid];
+      keep[p.pid] = 1;
+      if (!s) { SEEN.p[p.pid] = { a: a, f: f }; return; }          // first time = nothing «new»
+      if (s.a !== a) { SECS.forEach(function (x) { if (x[2] === 'hosp') s.f[x[0]] = f[x[0]]; }); s.a = a; }   // discharge / readmission
+      var n = SECS.filter(function (x) { return f[x[0]] && s.f[x[0]] !== f[x[0]]; }).map(function (x) { return x[0]; });
+      if (n.length) NEWS[p.pid] = n;
+    });
+    Object.keys(SEEN.p).forEach(function (k) { if (!keep[k]) delete SEEN.p[k]; });
+  }
+  function seenSave() {
+    if (!SEEN || !FKEY || !FENV) return Promise.resolve();
+    var key = FKEY;
+    return encJson(key, FENV, SEEN, 'SEEN1').then(function (rec) { if (FKEY === key) return dbPut('seen', rec); }).catch(function () {});
+  }
+  function seenOpen(p) {        // opening the patient clears its dots (they stay visible during this visit)
+    var n = NEWS[p.pid] || [];
+    if (SEEN) { SEEN.p[p.pid] = { a: (p.round && p.round.adm) || null, f: fpOf(p) }; delete NEWS[p.pid]; seenSave(); }
+    return n;
+  }
+  function newTxt(n) { return n + (n === 1 ? ' νέο' : ' νέα'); }
+  function dotHtml(n) { return '<span class="nd" aria-hidden="true"></span><span class="ndt">' + newTxt(n) + '</span>'; }
+  var DOT_CSS = '.nd{display:inline-block;width:12px;height:12px;border-radius:50%;background:#D92D20;margin:0 4px 0 8px;vertical-align:middle;flex:none}' +
+    '.ndt{color:#B42318;font-size:13px;font-weight:700;vertical-align:middle;white-space:nowrap}.tab .nd{margin-right:0}' +
+    ':host(.dark) .nd{background:#FF6B6B}:host(.dark) .ndt{color:#FF9C8F}';
+  function markPage(root) {     // the renderer redraws on every tab tap -> marks again
+    if (!CURNEW.length) return;
+    var labels = {}, tabs = {};
+    SECS.forEach(function (x) { if (CURNEW.indexOf(x[0]) >= 0) { labels[x[1]] = 1; tabs[x[2]] = (tabs[x[2]] || 0) + 1; } });
+    [].forEach.call(root.querySelectorAll('h3'), function (h) {
+      if (h.querySelector('.nd')) return;
+      var t = h.textContent;
+      Object.keys(labels).forEach(function (l) { if (t.indexOf(l) === 0) h.insertAdjacentHTML('beforeend', '<span class="nd" role="img" aria-label="νέο"></span>'); });
+    });
+    [].forEach.call(root.querySelectorAll('[data-tab]'), function (b) {
+      var k = b.getAttribute('data-tab'), n = tabs[k] || (k === 'sum' && tabs.spiro && !root.querySelector('[data-tab=spiro]') ? tabs.spiro : 0);
+      if (n && !b.querySelector('.nd')) b.insertAdjacentHTML('beforeend', '<span class="nd" role="img" aria-label="' + newTxt(n) + '"></span>');
+    });
+  }
+  function markRound(root) {
+    [].forEach.call(root.querySelectorAll('[data-pid]'), function (c) {
+      var n = (NEWS[Number(c.getAttribute('data-pid'))] || []).length, h = c.querySelector('.rh') || c;
+      if (n && !c.querySelector('.nd')) h.insertAdjacentHTML('beforeend', dotHtml(n));
+    });
+  }
   if (TESTDAY || TESTCLOCK) {   // tests: fake «today» (a new day without waiting for midnight)
     window.PRMTEST = window.PRMTEST || {};
     window.PRMTEST.today = function (d) { TESTDAY = d; if (TODO) { todoTidy(); return todoSave().then(function () { return true; }); } return Promise.resolve(false); };
@@ -314,6 +407,7 @@
     var unlocked = !!DATA;
     $('btnLock').classList.toggle('hide', !unlocked);
     $('btnBack').classList.toggle('hide', id !== 'scrPat');
+    if (id !== 'scrPat') $('rnav').classList.add('hide');   // v1.4
     window.scrollTo(0, 0);
   }
   function failState() { try { return JSON.parse(localStorage.getItem('prm_fail') || '{"n":0,"until":0}'); } catch (e) { return { n: 0, until: 0 }; } }
@@ -327,7 +421,7 @@
     $('pwMsg').textContent = msg || '';
     var env = PENDING || ENV;
     if (env) {
-      $('lockInfo').innerHTML = (PENDING ? 'Νέο αρχείο: ' : '') + 'Δεδομένα της ' + esc(builtTxt(env.built)) + '<br><span class="muted">Δώστε τον κωδικό.</span>';
+      $('lockInfo').innerHTML = (PENDING ? 'Νέο αρχείο: ' : '') + '<span class="' + (PENDING ? '' : ageCls(env.built)) + '">Δεδομένα της ' + esc(builtTxt(env.built)) + '</span><br><span class="muted">Δώστε τον κωδικό.</span>';
       $('frmUnlock').classList.remove('hide');
       $('btnWipe1').classList.toggle('hide', !ENV);
     } else {
@@ -359,7 +453,7 @@
       if (!(data.rendererApi <= SHELL_API) || !data.renderer) { show('scrOld'); return; }
       return loadRenderer(data.renderer).then(function () {
         if (!window.TLR || !(window.TLR.api <= SHELL_API)) { show('scrOld'); return; }
-        return todoLoad(pw).catch(function () {}).then(function () { if (DATA) listScreen(); });   // v1.3
+        return todoLoad(pw).catch(function () {}).then(function () { return seenLoad(pw).catch(function () {}); }).then(function () { if (DATA) listScreen(); });   // v1.3; v1.4: «νέο»
       });
     }).catch(function (e) {
       $('btnUnlock').disabled = false;
@@ -395,6 +489,7 @@
       return { p: p, key: norm([p.ln, p.fn, p.name, p.pid, p.code, dmy(p.dob), p.dob].join(' ')), sort: norm(p.ln + ' ' + p.fn) };
     }).sort(function (a, b) { return a.sort.localeCompare(b.sort, 'el'); });
     $('dataLine').textContent = 'Δεδομένα της ' + builtTxt(DATA.built) + ' · ' + INDEX.length + ' ασθενείς';
+    $('dataLine').className = 'muted ' + ageCls(DATA.built);   // v1.4
     var hasAdm = (DATA.patients || []).some(function (p) { return 'admNow' in p; });          // v1.1: export v1.2 or newer
     var nAdm = INDEX.filter(function (x) { return x.p.admNow; }).length;
     var R = roundOk(), nR = R ? DATA.round.pids.length : nAdm;   // v1.2: the list of «Ασθενείς κλινικής» when the file has it
@@ -408,16 +503,23 @@
     drawList();
     show('scrList');
   }
+  function ageCls(b) {          // v1.4 (item 1): amber > 12 h between 07:00 and 23:00, red > 48 h
+    if (!b) return '';
+    var h = (nowMs() - new Date(b.replace(' ', 'T')).getTime()) / 3600000, hr = TESTNOW ? Number(TESTNOW.slice(11, 13)) : new Date().getHours();
+    if (h > 48) return 'age2';
+    if (h > 12 && hr >= 7 && hr < 23) return 'age1';
+    return '';
+  }
   function roundOk() { return !!(DATA && DATA.round && DATA.round.pids && window.TLR && typeof window.TLR.roundList === 'function'); }
   function drawRound() {   // v1.2: the renderer draws the cards (same CSS as the patient page, own shadow root)
     var host = $('rlist'), root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}</style><div id="app"></div>';
-    try { window.TLR.roundList(DATA, root.getElementById('app'), function (pid) { openPatient(pid, true, 'hosp'); }, { todoN: todoOpen() }); }   // v1.3: «N εκκρεμή»
+    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}' + DOT_CSS + '</style><div id="app"></div>';
+    try { window.TLR.roundList(DATA, root.getElementById('app'), function (pid) { openPatient(pid, true, 'hosp'); }, { todoN: todoOpen() }); markRound(root); }   // v1.3: «N εκκρεμή»; v1.4: dots
     catch (e) { root.getElementById('app').innerHTML = '<p>Η λίστα δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
   }
   function drawList() {
     var RL = ADMF && roundOk();
-    ['q', 'dataLine', 'list'].forEach(function (id) { $(id).classList.toggle('hide', RL); });
+    ['q', 'list'].forEach(function (id) { $(id).classList.toggle('hide', RL); });   // v1.4: the data line stays (its age colour)
     $('rlist').classList.toggle('hide', !RL);
     if (RL) { drawRound(); return; }
     var t = norm($('q').value).trim().split(/\s+/).filter(Boolean), h = '', n = 0;
@@ -426,7 +528,8 @@
       if (t.length && !t.every(function (w) { return x.key.indexOf(w) >= 0; })) return;
       n++;
       var p = x.p, a = p.admNow;
-      h += '<button class="row" type="button" role="listitem" data-pid="' + p.pid + '"><b>' + esc(p.name) + '</b>' + (a && !ADMF ? ' <span class="tg">νοσηλεύεται</span>' : '') +
+      var nn = (NEWS[p.pid] || []).length;   // v1.4: red dot
+      h += '<button class="row" type="button" role="listitem" data-pid="' + p.pid + '"><b>' + esc(p.name) + '</b>' + (nn ? dotHtml(nn) : '') + (a && !ADMF ? ' <span class="tg">νοσηλεύεται</span>' : '') +
         (ADMF && a ? '<small>' + (a.room ? 'θάλ. ' + esc(a.room) + ' · ' : '') + (a.day ? 'ημέρα ' + a.day : '') + (a.d1 ? ' (από ' + dmy(a.d1) + ')' : '') + (a.dx ? ' · ' + esc(a.dx) : '') + '</small>' : '') +
         '<small>ID ' + p.pid + (p.dob ? ' · ' + dmy(p.dob) : '') + (p.age != null ? ' · ' + p.age + ' ετών' : '') + ((p.dx || []).length ? ' · ' + esc(p.dx.join(', ')) : '') + '</small></button>';
     });
@@ -437,14 +540,56 @@
     var p = (DATA.patients || []).filter(function (x) { return x.pid === pid; })[0];
     if (!p) return;
     curPid = pid;
+    CURNEW = seenOpen(p);   // v1.4: the sections new since the last opening (dots during this visit)
     var host = $('pat'), root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}' + TODO_CSS + '</style><div id="app"></div>';
+    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}' + TODO_CSS + DOT_CSS + '</style><div id="app"></div>';
     TDCUR = null;
-    try { window.TLR.render(p, root.getElementById('app'), { tab: tab, todo: TODO ? todoSlot : null }); }   // v1.3: the renderer calls todoSlot on «Νοσηλεία»
-    catch (e) { root.getElementById('app').innerHTML = '<p>Η σελίδα του ασθενή δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
+    var app = root.getElementById('app');
+    try { window.TLR.render(p, app, { tab: tab, todo: TODO ? todoSlot : null }); markPage(app); }   // v1.3: the renderer calls todoSlot on «Νοσηλεία»
+    catch (e) { app.innerHTML = '<p>Η σελίδα του ασθενή δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
+    if (CURNEW.length && window.MutationObserver) new MutationObserver(function () { markPage(app); }).observe(app, { childList: true });   // tab taps redraw
     $('ttl').textContent = p.name;
     show('scrPat');
+    rnavDraw(pid);   // v1.4: round mode
     if (push) history.pushState({ p: pid }, '', location.pathname + location.search);
+    else if (push === false && history.state && history.state.p) history.replaceState({ p: pid }, '', location.pathname + location.search);
+  }
+
+  // ------------------------------------------------------------ v1.4 (item 10): round mode - previous / next inpatient
+  function rnavPids() { return roundOk() ? DATA.round.pids.filter(function (x) { return (DATA.patients || []).some(function (p) { return p.pid === x && p.round; }); }) : []; }
+  function rnavDraw(pid) {
+    var L = rnavPids(), i = L.indexOf(pid);
+    $('rnav').classList.toggle('hide', i < 0 || L.length < 2);
+    if (i < 0) return;
+    $('rnPos').textContent = (i + 1) + ' / ' + L.length;
+    $('rnPrev').disabled = i === 0; $('rnNext').disabled = i === L.length - 1;
+  }
+  function curTab() { var r = $('pat').shadowRoot, b = r && r.querySelector('.tab.on[data-tab]'); return b ? b.getAttribute('data-tab') : 'hosp'; }
+  function rnavGo(d) {
+    var L = rnavPids(), i = L.indexOf(curPid), j = i + d;
+    if (i < 0 || j < 0 || j >= L.length) return;
+    openPatient(L[j], false, curTab());
+    window.scrollTo(0, 0);
+  }
+  var swX = 0, swY = 0, swOk = false;
+  function swStart(e) {
+    var t = e.touches && e.touches[0]; swOk = false;
+    if (!t || $('rnav').classList.contains('hide')) return;
+    var path = e.composedPath ? e.composedPath() : [];
+    for (var i = 0; i < path.length; i++) {
+      var el = path[i];
+      if (!el || el.nodeType !== 1) continue;
+      if (el.classList && el.classList.contains('tdi')) return;                     // «Ενέργειες»: swipe = remove
+      if (el.hasAttribute && (el.hasAttribute('data-lt') || el.tagName === 'TABLE' || el.tagName === 'svg')) return;   // lab table / charts
+      if (el.scrollWidth > el.clientWidth + 4) { var o = getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return; }   // lab table scrolls
+    }
+    swX = t.clientX; swY = t.clientY; swOk = true;
+  }
+  function swEnd(e) {
+    if (!swOk) return; swOk = false;
+    var t = e.changedTouches && e.changedTouches[0]; if (!t) return;
+    var dx = t.clientX - swX, dy = t.clientY - swY;
+    if (Math.abs(dx) > 80 && Math.abs(dy) < 60) rnavGo(dx < 0 ? 1 : -1);
   }
 
   // ------------------------------------------------------------ «Ενημέρωση»: pick the file
@@ -453,15 +598,51 @@
     var f = $('file').files && $('file').files[0];
     if (!f) return;
     var rd = new FileReader();
-    rd.onload = function () {
-      try { PENDING = parseEnv(String(rd.result)); }
-      catch (e) { DATA = null; lockScreen('Το αρχείο δεν είναι αρχείο του PulmoRecords κινητό (pulmorecords.prm).'); return; }
-      lockScreen();
-      $('pw').focus();
-    };
+    rd.onload = function () { acceptText(String(rd.result), 'file'); };
     rd.onerror = function () { lockScreen('Το αρχείο δεν διαβάστηκε.'); };
     rd.readAsText(f);
   }
+
+  // v1.4 (item 1): a chosen / downloaded file -> stale-file guard -> password
+  function acceptText(text, src) {
+    var env;
+    try { env = parseEnv(text); }
+    catch (e) { if (DATA) { note('Το αρχείο δεν είναι αρχείο του PulmoRecords κινητό (pulmorecords.prm).', 'red'); return false; } lockScreen('Το αρχείο δεν είναι αρχείο του PulmoRecords κινητό (pulmorecords.prm).'); return false; }
+    return acceptEnv(env, src, false);
+  }
+  function acceptEnv(env, src, force) {
+    var cur = ENV;
+    if (!force && cur && cur.built && env.built && env.built <= cur.built) {
+      if (env.built === cur.built) note('Έχετε ήδη τα πιο πρόσφατα δεδομένα (' + dmShort2(cur.built) + ').', 'ok');
+      else note('Το αρχείο είναι παλαιότερο (' + dmShort2(env.built) + ') από αυτό που έχετε (' + dmShort2(cur.built) + '). ' +
+        (src === 'drive' ? 'Το Drive δεν έχει ακόμη το νέο αρχείο· δοκιμάστε σε λίγο.' : 'Επιλέξτε το pulmorecords.prm μέσα από: ☰ → Drive → Το Drive μου → PulmoRecords κινητό (όχι από τα «Πρόσφατα»).'),
+        'amb', 'Φόρτωση παρ\' όλα αυτά', function () { acceptEnv(env, src, true); });
+      return false;
+    }
+    noteHide();
+    PENDING = env;
+    lockScreen();
+    $('pw').focus();
+    return true;
+  }
+  function dmShort2(b) { return b ? b.slice(8, 10) + '/' + b.slice(5, 7) + ' ' + b.slice(11, 16) : ''; }
+  var noteFn = null;
+  function note(t, kind, btn, fn) {   // a message on the current screen (no browser dialogs)
+    $('noteTxt').textContent = t;
+    $('note').className = 'note ' + (kind || '');
+    noteFn = fn || null;
+    $('noteBtn').textContent = btn || '';
+    $('noteBtn').classList.toggle('hide', !btn);
+    if (!$('scrPat').classList.contains('hide') || !$('scrAsk').classList.contains('hide')) { if (DATA) listScreen(); else lockScreen(); }
+    window.scrollTo(0, 0);
+  }
+  function noteHide() { $('note').className = 'note hide'; noteFn = null; }
+  function update() {             // «Ενημέρωση»: Google Drive when connected (drive.js), else the file picker
+    noteHide();
+    if (window.PRMDRIVE && window.PRMDRIVE.connected()) return window.PRMDRIVE.update();
+    pick();
+  }
+  window.PRMSHELL = { acceptText: acceptText, note: note, noteHide: noteHide, pick: pick, unlocked: function () { return !!DATA; }, built: function () { return ENV ? ENV.built : ''; } };
 
   // ------------------------------------------------------------ «Διαγραφή δεδομένων από το κινητό»
   function askWipe() {
@@ -491,8 +672,13 @@
 
   // ------------------------------------------------------------ wiring
   $('frmUnlock').addEventListener('submit', unlock);
-  $('btnUpdate1').addEventListener('click', pick);
-  $('btnUpdate2').addEventListener('click', pick);
+  $('btnUpdate1').addEventListener('click', update);   // v1.4: Drive or picker
+  $('btnUpdate2').addEventListener('click', update);
+  $('noteBtn').addEventListener('click', function () { var f = noteFn; noteHide(); if (f) f(); });
+  $('rnPrev').addEventListener('click', function () { rnavGo(-1); });   // v1.4: round mode
+  $('rnNext').addEventListener('click', function () { rnavGo(1); });
+  $('pat').addEventListener('touchstart', swStart, { passive: true });
+  $('pat').addEventListener('touchend', swEnd, { passive: true });
   $('file').addEventListener('change', picked);
   $('btnWipe1').addEventListener('click', askWipe);
   $('btnWipe2').addEventListener('click', askWipe);
@@ -510,6 +696,7 @@
   $('snackUndo').addEventListener('click', tdUndo);
   $('list').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) openPatient(Number(b.getAttribute('data-pid')), true); });
   window.addEventListener('popstate', function () { if (DATA && $('scrPat').classList.contains('hide') === false) { curPid = null; listScreen(); } });
+  if (TESTNOW || TESTCLOCK || TESTDAY) { window.PRMTEST = window.PRMTEST || {}; window.PRMTEST.news = function () { return NEWS; }; window.PRMTEST.seen = function () { return SEEN; }; }   // v1.4
   persistLine();
   theme(); setInterval(theme, 30000);   // v1.1: dark 19:00-07:00, switches while open
 
