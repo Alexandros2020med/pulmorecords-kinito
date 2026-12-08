@@ -3,8 +3,8 @@
 //   These are PUBLIC identifiers (they are visible to anyone who opens the app), restricted in Google Cloud to the origin
 //   https://alexandros2020med.github.io and to the Drive / Picker APIs. Never put a password or a «client secret» here.
 window.PRM_CONFIG = {
-  GOOGLE_CLIENT_ID: '',            // e.g. '123456789012-abc123….apps.googleusercontent.com'
-  PICKER_API_KEY: '',              // e.g. 'AIzaSy…' (empty = read-only search by name instead of the Picker)
+  GOOGLE_CLIENT_ID: '456091350145-5or5tt43gfonf8d63tk6f89fdo65gkhg.apps.googleusercontent.com',
+  PICKER_API_KEY: 'AIzaSyDwbebq08xJGkaIpoZAcMQtwSMLKiziUms',
   FILE: 'pulmorecords.prm',
   FOLDER: 'PulmoRecords κινητό'
 };
