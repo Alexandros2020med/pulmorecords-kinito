@@ -1,4 +1,6 @@
-// PulmoRecords κινητό - drive.js v1.0 (shell 1.4, night 07->08/12/2026, TONIGHT.md item 2): automatic «Ενημέρωση» from Google Drive.
+// PulmoRecords κινητό - drive.js v1.1 (shell 1.5, night 09->10/12/2026, TONIGHT §3: getNamed(query, file) for vb.js = the Google Picker already
+//   filtered on vb_<ID>_<date> (drive.file: one tap), then the bytes (ArrayBuffer); drive.readonly mode: newest file of that name).
+// v1.0 (shell 1.4, night 07->08/12/2026, TONIGHT.md item 2): automatic «Ενημέρωση» from Google Drive.
 //   Off while config.js has no GOOGLE_CLIENT_ID (nothing is loaded from Google, the ☰ button stays hidden).
 //   On: ☰ → «Σύνδεση με Google Drive» (consent once) → «Ενημέρωση» downloads pulmorecords.prm without the file picker; the
 //   shell's stale-file guard and the password flow apply as for a chosen file.
@@ -62,14 +64,14 @@
       });
     });
   }
-  function api(path, tok, asText) {
+  function api(path, tok, asText) {   // asText: true = text, 'buf' = ArrayBuffer (v1.1)
     return fetch(API + path, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' }).then(function (r) {
       if (r.status === 401) throw new Error('auth');
       if (r.status === 403 && MODE === 'file') throw new Error('gone');     // drive.file: the file is no longer granted
       if (r.status === 403) throw new Error('auth');
       if (r.status === 404) throw new Error('gone');
       if (!r.ok) throw new Error('http ' + r.status);
-      return asText ? r.text() : r.json();
+      return asText === 'buf' ? r.arrayBuffer() : asText ? r.text() : r.json();
     }, function () { throw new Error(navigator.onLine ? 'net' : 'offline'); });
   }
   function meta(tok) {
@@ -101,6 +103,33 @@
         });
       });
     });
+  }
+  // v1.1: a virtual bronchoscopy file (vb.js) - Picker filtered on its name, then download; nothing is stored here
+  function getNamed(query, fname) {
+    if (!navigator.onLine) return Promise.reject(new Error('offline'));
+    return token(true).then(function (tok) {
+      if (MODE !== 'file') {
+        var q = "name='" + fname.replace(/'/g, "\\'") + "' and trashed=false";
+        return api('files?q=' + encodeURIComponent(q) + '&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id)', tok).then(function (j) {
+          var f = (j.files || [])[0];
+          if (!f) throw new Error('gone');
+          return api('files/' + encodeURIComponent(f.id) + '?alt=media', tok, 'buf');
+        });
+      }
+      return pickerLib().then(function () {
+        return new Promise(function (res, rej) {
+          var v = new google.picker.DocsView(google.picker.ViewId.DOCS).setQuery(query).setMode(google.picker.DocsViewMode.LIST);
+          var p = new google.picker.PickerBuilder().addView(v).setOAuthToken(tok).setDeveloperKey(KEY).setAppId(CID.split('-')[0])
+            .setLocale('el').setTitle('Επιλέξτε το ' + fname + ' (φάκελος «' + (C.FOLDER || 'PulmoRecords κινητό') + '»)')
+            .setCallback(function (d) {
+              var A = google.picker.Action;
+              if (d.action === A.PICKED && d.docs && d.docs[0]) res(d.docs[0]);
+              else if (d.action === A.CANCEL) rej(new Error('cancel'));
+            }).build();
+          p.setVisible(true);
+        });
+      }).then(function (doc) { return api('files/' + encodeURIComponent(doc.id) + '?alt=media', tok, 'buf'); });
+    }).catch(function (e) { if (e && e.message === 'auth') TOK = null; throw e; });
   }
   function errMsg(e) {
     var m = e && e.message;
@@ -170,6 +199,7 @@
   window.PRMDRIVE = {
     connected: function () { return !!st.ok && (MODE !== 'file' || !!st.id); },
     update: function () { return run(true); },
+    getNamed: getNamed,   // v1.1 (vb.js)
     mode: MODE,
     silent: silent,
     test: { state: function () { return { st: st, tok: !!TOK, mode: MODE }; }, expire: function () { TEXP = 0; } }

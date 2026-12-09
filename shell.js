@@ -1,4 +1,8 @@
-// PulmoRecords κινητό - shell.js v1.4 (night 07->08/12/2026, TONIGHT.md items 1, 9, 10, 2):
+// PulmoRecords κινητό - shell.js v1.5 (night 09->10/12/2026, TONIGHT.md §3): hooks for vb.js (virtual bronchoscopy step by step,
+//   own IndexedDB «prmvb»): the patient page calls PRMVB.decorate, unlock -> PRMVB.onUnlock (14 days / unticked), lock ->
+//   PRMVB.onLock, list -> PRMVB.onList, «Διαγραφή δεδομένων» -> PRMVB.wipe too, Android back closes the viewer first.
+//   PRMSHELL.data() / touch() for vb.js. Nothing else changes; SHELL_API stays 1.
+// v1.4 (night 07->08/12/2026, TONIGHT.md items 1, 9, 10, 2):
 //   1. stale-file guard: a file older than / equal to the stored one is not loaded («Φόρτωση παρ' όλα αυτά» for a rollback);
 //      the line «Δεδομένα της …» amber > 12 h (07:00-23:00 only), red > 48 h.
 //   9. red dot «νέο»: per patient + section a fingerprint of what the doctor last OPENED (encrypted like the «Ενέργειες»,
@@ -28,7 +32,7 @@
 //   Auto-lock after 5 min idle or in the background; 5 wrong passwords -> 30 s wait. No network calls, no analytics.
 (function () {
   'use strict';
-  var SHELL_API = 1, VERSION = '1.4';
+  var SHELL_API = 1, VERSION = '1.5';
   var qs = new URLSearchParams(location.search);
   var LOCK_MS = Math.min(300000, (parseInt(qs.get('locksec'), 10) || 300) * 1000);   // tests may only shorten it
   var MAX_FAIL = 5, WAIT_MS = 30000;
@@ -416,6 +420,7 @@
   // ------------------------------------------------------------ screens
   function lockScreen(msg) {
     DATA = null; curPid = null; todoReset();   // v1.3
+    if (window.PRMVB) window.PRMVB.onLock();   // v1.5
     var pat = $('pat'); if (pat.shadowRoot) pat.shadowRoot.innerHTML = '';
     $('list').innerHTML = ''; $('q').value = ''; $('pw').value = '';
     $('pwMsg').textContent = msg || '';
@@ -453,7 +458,7 @@
       if (!(data.rendererApi <= SHELL_API) || !data.renderer) { show('scrOld'); return; }
       return loadRenderer(data.renderer).then(function () {
         if (!window.TLR || !(window.TLR.api <= SHELL_API)) { show('scrOld'); return; }
-        return todoLoad(pw).catch(function () {}).then(function () { return seenLoad(pw).catch(function () {}); }).then(function () { if (DATA) listScreen(); });   // v1.3; v1.4: «νέο»
+        return todoLoad(pw).catch(function () {}).then(function () { return seenLoad(pw).catch(function () {}); }).then(function () { if (DATA) { listScreen(); if (window.PRMVB) window.PRMVB.onUnlock(); } });   // v1.3; v1.4: «νέο»; v1.5: vb
       });
     }).catch(function (e) {
       $('btnUnlock').disabled = false;
@@ -502,6 +507,7 @@
     $('ttl').textContent = ADMF && R ? 'Λίστα ασθενών' : 'PulmoRecords κινητό';
     drawList();
     show('scrList');
+    if (window.PRMVB) window.PRMVB.onList();   // v1.5: «Βρογχοσκοπήσεις στο κινητό»
   }
   function ageCls(b) {          // v1.4 (item 1): amber > 12 h between 07:00 and 23:00, red > 48 h
     if (!b) return '';
@@ -547,6 +553,7 @@
     var app = root.getElementById('app');
     try { window.TLR.render(p, app, { tab: tab, todo: TODO ? todoSlot : null }); markPage(app); }   // v1.3: the renderer calls todoSlot on «Νοσηλεία»
     catch (e) { app.innerHTML = '<p>Η σελίδα του ασθενή δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
+    if (window.PRMVB && p.vbPhone) { try { window.PRMVB.decorate(app, p); } catch (e) {} }   // v1.5: «Προβολή βήμα-βήμα» / «Λήψη»
     if (CURNEW.length && window.MutationObserver) new MutationObserver(function () { markPage(app); }).observe(app, { childList: true });   // tab taps redraw
     $('ttl').textContent = p.name;
     show('scrPat');
@@ -642,7 +649,8 @@
     if (window.PRMDRIVE && window.PRMDRIVE.connected()) return window.PRMDRIVE.update();
     pick();
   }
-  window.PRMSHELL = { acceptText: acceptText, note: note, noteHide: noteHide, pick: pick, unlocked: function () { return !!DATA; }, built: function () { return ENV ? ENV.built : ''; } };
+  window.PRMSHELL = { acceptText: acceptText, note: note, noteHide: noteHide, pick: pick, unlocked: function () { return !!DATA; }, built: function () { return ENV ? ENV.built : ''; },
+    data: function () { return DATA; }, touch: touch };   // v1.5: vb.js
 
   // ------------------------------------------------------------ «Διαγραφή δεδομένων από το κινητό»
   function askWipe() {
@@ -650,7 +658,7 @@
     show('scrAsk');
   }
   function wipe() {
-    dbClear().then(function () {
+    dbClear().then(function () { return window.PRMVB ? window.PRMVB.wipe() : null; }).then(function () {   // v1.5: the bronchoscopies too
       ENV = null; PENDING = null; DATA = null;
       try { localStorage.removeItem('prm_fail'); } catch (e) {}
       lockScreen('Τα δεδομένα διαγράφηκαν από το κινητό.');
@@ -695,7 +703,11 @@
   $('shCancel').addEventListener('click', sheetClose);
   $('snackUndo').addEventListener('click', tdUndo);
   $('list').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) openPatient(Number(b.getAttribute('data-pid')), true); });
-  window.addEventListener('popstate', function () { if (DATA && $('scrPat').classList.contains('hide') === false) { curPid = null; listScreen(); } });
+  window.addEventListener('popstate', function () {
+    if (window.PRMVB && window.PRMVB.isOpen()) { window.PRMVB.close(true); return; }                       // v1.5: back closes the viewer
+    if (history.state && history.state.p && history.state.p === curPid && !history.state.vb && $('scrPat').classList.contains('hide') === false) return;   // v1.5: back from the viewer = the same patient
+    if (DATA && $('scrPat').classList.contains('hide') === false) { curPid = null; listScreen(); }
+  });
   if (TESTNOW || TESTCLOCK || TESTDAY) { window.PRMTEST = window.PRMTEST || {}; window.PRMTEST.news = function () { return NEWS; }; window.PRMTEST.seen = function () { return SEEN; }; }   // v1.4
   persistLine();
   theme(); setInterval(theme, 30000);   // v1.1: dark 19:00-07:00, switches while open

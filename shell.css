@@ -1,4 +1,4 @@
-/* PulmoRecords κινητό - shell.css v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+/* PulmoRecords κινητό - shell.css v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
@@ -111,3 +111,56 @@ html.dark .nd { background: #FF6B6B; }
 html.dark .ndt { color: #FF9C8F; }
 html.dark #rnav { background: #1C1C1A; }
 html.dark #menu .sh { background: #2C2C2A; color: #ECEBE6; }
+/* v1.5 (night 09->10/12/2026): virtual bronchoscopy step by step - the approved desktop viewer, for touch (dark in day and night) */
+#vbv { position: fixed; inset: 0; z-index: 30; background: #0f1114; color: #e8eaed; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#vbv .vbtop { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; background: #181b20; border-bottom: 1px solid #2a2f37; padding: calc(env(safe-area-inset-top) + 4px) 8px 4px; min-height: 52px; }
+#vbv .vbtop button.ghost { color: #e8eaed; min-height: 44px; flex: none; }
+#vbTtl { flex: 1; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vbimg { background: #000; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vbimg img { display: block; width: 100%; height: auto; pointer-events: none; }
+.vbnow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 8px 12px 2px; }
+.vbnm { font-size: 22px; font-weight: 700; color: #f2c14e; }
+.vbcn { margin-left: auto; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vbmt { flex-basis: 100%; font-size: 15.5px; color: #c9d1d9; }
+.vbctl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 12px 4px; }
+.vbctl button { min-height: 48px; padding: 0; border-radius: 10px; background: #181b20; color: #e8eaed; border: 1px solid #2a2f37; font-size: 21px; }
+.vbctl button:active { background: #1f6f8b; }
+#vbSl { display: block; width: calc(100% - 24px); margin: 6px 12px 10px; height: 36px; accent-color: #f2c14e; }
+.vbside { padding: 4px 12px calc(env(safe-area-inset-bottom) + 16px); border-top: 1px solid #2a2f37; }
+.vbside h3 { font-size: 13px; color: #9aa3ad; margin: 14px 0 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.vbbadge { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 12px; font-weight: 700; font-size: 14px; background: #9aa3ad; color: #111; }
+.vbbadge.c1 { background: #e8463a; color: #fff; }
+.vbroute { color: #9aa3ad; font-size: 14px; margin-top: 6px; overflow-wrap: anywhere; }
+#vbv .vbb { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 6px 8px; margin: 0; border: 0; border-top: 1px solid #2a2f37; border-radius: 0; background: transparent; color: #e8eaed; text-align: left; font-weight: 400; }
+#vbv .vbb.on { background: #1f6f8b; }
+#vbv .vbb img, #vbv .vbb .vbnp { flex: none; width: 96px; height: 54px; object-fit: cover; border-radius: 4px; background: #000; }
+#vbv .vbb b { display: block; font-weight: 600; font-size: 15.5px; }
+#vbv .vbb small { display: block; color: #9aa3ad; font-size: 13px; }
+#vbPics figure { margin: 12px 0 0; }
+#vbPics img { display: block; width: 100%; border-radius: 6px; background: #000; }
+#vbPics figcaption { color: #9aa3ad; font-size: 13px; margin-top: 4px; }
+.vbhelp { color: #9aa3ad; font-size: 13px; line-height: 1.45; margin: 12px 0 0; }
+.vbhelp b.r { color: #ff6b5e; } .vbhelp b.g { color: #5fd068; } .vbhelp b.o { color: #ff8c1a; } .vbhelp b.y { color: #ffdc00; } .vbhelp b.c { color: #19f2ff; }
+@media (orientation: landscape) and (min-width: 560px) {
+  #vbv { overflow: hidden; display: flex; flex-direction: column; }
+  #vbv .vbtop { position: static; min-height: 44px; }
+  .vbmain { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 36%); }
+  .vbleft { min-height: 0; display: flex; flex-direction: column; }
+  .vbimg { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .vbimg img { width: auto; max-width: 100%; max-height: 100%; }
+  .vbnow { padding-top: 4px; } .vbnm, .vbcn { font-size: 19px; } .vbmt { font-size: 14px; }
+  .vbctl { padding-top: 4px; } .vbctl button { min-height: 44px; }
+  #vbSl { margin: 2px 12px 6px; height: 30px; }
+  .vbside { overflow-y: auto; border-top: 0; border-left: 1px solid #2a2f37; background: #181b20; }
+}
+#vbStore { position: fixed; inset: 0; z-index: 24; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+#vbStore .sh { background: #F7F6F2; width: 100%; max-width: 720px; margin: 0 auto; border-radius: 18px 18px 0 0; max-height: 92vh; overflow-y: auto; padding: 14px 14px calc(env(safe-area-inset-bottom) + 12px); }
+#vbStore h2 { margin: 0; font-size: 18px; }
+.vbsr { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E1D9; }
+.vbsr > div { grid-column: 1 / -1; }
+.vbsr small { display: block; color: #5F5E5A; font-size: 13.5px; }
+.vbsr .vbk { border: 0; min-height: 44px; }
+.vbsr button { width: auto; min-height: 44px; padding: 8px 14px; font-size: 14.5px; }
+html.dark #vbStore .sh { background: #2C2C2A; color: #ECEBE6; }
+html.dark .vbsr { border-top-color: #3A3A37; }
+html.dark .vbsr small { color: #B4B2A9; }

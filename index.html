@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2C2C2A">
@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<!-- PulmoRecords κινητό - shell v1.4 (night 07->08/12/2026: stale-file guard, red dot «νέο», round mode ‹ ›, Google Drive «Ενημέρωση» when config.js is filled in - Google only from accounts.google.com / apis.google.com / www.googleapis.com); v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
+<!-- PulmoRecords κινητό - shell v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
+     viewer #vbv, «Βρογχοσκοπήσεις στο κινητό» #vbStore, images from blob: URLs made on the phone); v1.4 (night 07->08/12/2026: stale-file guard, red dot «νέο», round mode ‹ ›, Google Drive «Ενημέρωση» when config.js is filled in - Google only from accounts.google.com / apis.google.com / www.googleapis.com); v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
      (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
 <header id="bar">
   <button id="btnBack" class="ghost hide" type="button" aria-label="Λίστα">‹ Λίστα</button>
@@ -50,6 +51,7 @@
     <div id="rlist" class="hide"></div>
     <div class="actions">
       <button id="btnUpdate2" class="soft" type="button">Ενημέρωση</button>
+      <button id="btnVbStore" class="soft hide" type="button">Βρογχοσκοπήσεις στο κινητό</button>
       <button id="btnWipe2" class="soft danger" type="button">Διαγραφή δεδομένων από το κινητό</button>
     </div>
   </section>
@@ -91,11 +93,49 @@
       <button id="mnClose" class="soft" type="button">Κλείσιμο</button>
     </div></div>
 </section>
+<!-- v1.5: virtual bronchoscopy step by step (vb.js) - the approved desktop viewer, for touch -->
+<section id="vbv" class="hide" role="dialog" aria-modal="true" aria-labelledby="vbTtl">
+  <div class="vbtop"><button id="vbClose" class="ghost" type="button">‹ Κλείσιμο</button><div id="vbTtl"></div></div>
+  <div class="vbmain">
+    <div class="vbleft">
+      <div id="vbStage" class="vbimg"><img id="vbIm" alt="Εικόνα της διαδρομής" draggable="false"></div>
+      <div class="vbnow"><span id="vbNm" class="vbnm"></span><span id="vbCn" class="vbcn"></span><div id="vbMt" class="vbmt"></div></div>
+      <div class="vbctl">
+        <button id="vbPb" type="button" aria-label="Προηγούμενος διχασμός">⏮</button><button id="vbP1" type="button" aria-label="Ένα βήμα πίσω">◀</button>
+        <button id="vbPl" type="button" aria-label="Αναπαραγωγή">▶</button><button id="vbN1" type="button" aria-label="Ένα βήμα μπροστά">▶|</button>
+        <button id="vbNb" type="button" aria-label="Επόμενος διχασμός">⏭</button>
+      </div>
+      <input id="vbSl" type="range" min="0" value="0" aria-label="Θέση στη διαδρομή">
+    </div>
+    <aside class="vbside">
+      <div id="vbBadge" class="vbbadge"></div>
+      <div id="vbRoute" class="vbroute"></div>
+      <h3>Διχασμοί κατά μήκος της διαδρομής</h3>
+      <div id="vbBl"></div>
+      <div id="vbPics"></div>
+      <p id="vbNote" class="vbhelp"></p>
+      <p class="vbhelp">Χρώματα: <b class="r">κόκκινο</b> = τοίχωμα 0–2 mm από τη βλάβη (η πλευρά προς την οποία στοχεύετε), <b class="g">πράσινο</b> = η βλάβη.
+        Δεξιά στην εικόνα: δέντρο αεραγωγών – διαδρομή <b class="o">πορτοκαλί</b>, ήδη διανυθείσα <b class="y">κίτρινη</b>, θέση <b class="c">γαλάζια σφαίρα</b>· κάτω αξονική /
+        στεφανιαία / οβελιαία CT γύρω από τη θέση με <b class="y">κίτρινο σταυρό</b>.<br>Σάρωση αριστερά / δεξιά = ένα βήμα · παρατεταμένο πάτημα = αναπαραγωγή / παύση ·
+        ⏮ ⏭ προηγούμενος / επόμενος διχασμός.<br>Ονοματολογία Boyden / Yamashita-Kurimoto: αυτόματη πρόταση, επιβεβαιώστε κλινικά. Πρόταση διαδρομής, όχι απόφαση.</p>
+    </aside>
+  </div>
+</section>
+<!-- v1.5: «Βρογχοσκοπήσεις στο κινητό» (space, «Κράτησε», «Αφαίρεση από το κινητό») -->
+<section id="vbStore" class="hide" role="dialog" aria-modal="true" aria-label="Βρογχοσκοπήσεις στο κινητό">
+  <div class="sh"><h2>Βρογχοσκοπήσεις στο κινητό</h2><p id="vbsTot" class="muted"></p>
+    <div id="vbsList"></div>
+    <p class="muted">Αφαιρούνται αυτόματα 14 ημέρες μετά την ημερομηνία ανάλυσης, εκτός αν είναι επιλεγμένο το «Κράτησε». Στο PulmoRecords και στο Google Drive δεν αλλάζει τίποτα.</p>
+    <div class="actions"><button id="vbsClose" class="soft" type="button">Κλείσιμο</button></div>
+  </div>
+</section>
 <div id="snack" class="hide" role="status"><span id="snackTxt"></span><button id="snackUndo" type="button">Αναίρεση</button></div>
 <input id="file" type="file" class="hide">
-<p id="ver" class="ver">εφαρμογή 1.4</p>
+<input id="vbfile" type="file" class="hide">
+<p id="ver" class="ver">εφαρμογή 1.5</p>
 <script src="config.js"></script>
 <script src="shell.js"></script>
 <script src="drive.js"></script>
+<script src="vb.js"></script>
 </body>
 </html>
