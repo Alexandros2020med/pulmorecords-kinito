@@ -1,4 +1,4 @@
-/* PulmoRecords κινητό - shell.css v1.6 (night 10->11/12/2026: #vbv = endobronchial view as large as possible, .lside / .lover in landscape); v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+/* PulmoRecords κινητό - shell.css v1.7 (night 10->11/12/2026: sheet «Οξυγόνο» #o2sh); v1.6 (night 10->11/12/2026: #vbv = endobronchial view as large as possible, .lside / .lover in landscape); v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
@@ -92,7 +92,7 @@ html.dark #snackUndo { color: #3B6D11; }
 .note.ok { background: #E8F3D6; color: #2D4A0E; }
 .note button { margin-top: 10px; }
 .nd { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #D92D20; margin: 0 4px 0 8px; vertical-align: middle; }
-.ndt { color: #B42318; font-size: 13px; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+.ndt { color: #B42318; font-size: 14px; font-weight: 700; vertical-align: middle; white-space: nowrap; }
 #rnav { position: sticky; bottom: 0; z-index: 4; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: #E9E8E3; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); }
 #rnav button { width: 100%; min-height: 48px; padding: 10px 4px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 430px) { #rnav button { font-size: 14px; } #rnav { gap: 6px; } }
@@ -179,3 +179,20 @@ html.dark #menu .sh { background: #2C2C2A; color: #ECEBE6; }
 html.dark #vbStore .sh { background: #2C2C2A; color: #ECEBE6; }
 html.dark .vbsr { border-top-color: #3A3A37; }
 html.dark .vbsr small { color: #B4B2A9; }
+/* v1.7 (night 10->11/12/2026): «+ O2» */
+#o2sh { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+#o2sh .sh { background: #F7F6F2; width: 100%; max-width: 720px; margin: 0 auto; border-radius: 18px 18px 0 0; max-height: 92vh; overflow-y: auto; padding: 14px 14px calc(env(safe-area-inset-bottom) + 12px); }
+#o2sh h2 { margin: 0; font-size: 18px; }
+#o2sh h3 { margin: 12px 0 6px; font-size: 15px; color: #3D3D3A; }
+#o2Who { font-size: 14px; color: #5F5E5A; }
+.o2g { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; }
+.o2g.one { margin-top: 14px; }
+.o2b { min-height: 48px; padding: 8px 4px; border-radius: 12px; background: #fff; color: #2C2C2A; border: 1px solid #C9C7BD; font-size: 16px; }
+.o2b.on { background: #2C2C2A; color: #fff; border-color: #2C2C2A; }
+#o2Time { width: 100%; min-height: 48px; font: 16px "Segoe UI", system-ui, Roboto, sans-serif; padding: 10px 12px; border: 1px solid #D3D1C7; border-radius: 12px; background: #fff; color: #2C2C2A; }
+html.dark #o2sh .sh { background: #2C2C2A; color: #ECEBE6; }
+html.dark #o2sh h3 { color: #DAD9D3; }
+html.dark #o2Who { color: #B4B2A9; }
+html.dark .o2b { background: #1C1C1A; color: #ECEBE6; border-color: #55554F; }
+html.dark .o2b.on { background: #DDF25C; color: #2C2C2A; border-color: #DDF25C; }
+html.dark #o2Time { background: #1C1C1A; color: #ECEBE6; border-color: #44443F; color-scheme: dark; }

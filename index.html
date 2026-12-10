@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<!-- PulmoRecords κινητό - shell v1.6 (night 10->11/12/2026: bronchoscopy viewer = the endobronchial view only, bigger, with zoom); v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
+<!-- PulmoRecords κινητό - shell v1.7 (night 10->11/12/2026: «Τι άλλαξε από χθες», «Οξυγόνο» with the sheet #o2sh - only on the phone, encrypted); v1.6 (night 10->11/12/2026: bronchoscopy viewer = the endobronchial view only, bigger, with zoom); v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
      viewer #vbv, «Βρογχοσκοπήσεις στο κινητό» #vbStore, images from blob: URLs made on the phone); v1.4 (night 07->08/12/2026: stale-file guard, red dot «νέο», round mode ‹ ›, Google Drive «Ενημέρωση» when config.js is filled in - Google only from accounts.google.com / apis.google.com / www.googleapis.com); v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
      (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
 <header id="bar">
@@ -82,6 +82,16 @@
     <div class="shb"><button id="shCancel" class="soft" type="button">Άκυρο</button><button id="shAdd" class="main" type="button">Προσθήκη</button></div>
   </div>
 </section>
+<!-- v1.7: «+ O2» -->
+<section id="o2sh" class="hide" role="dialog" aria-modal="true" aria-labelledby="o2Ttl">
+  <div class="sh"><h2 id="o2Ttl">Οξυγόνο</h2><div id="o2Who"></div>
+    <div id="o2Opts"></div>
+    <label for="o2Time">Ώρα</label>
+    <input id="o2Time" type="datetime-local">
+    <p id="o2Msg" class="msg" role="alert"></p>
+    <div class="shb"><button id="o2Cancel" class="soft" type="button">Άκυρο</button><button id="o2Save" class="main" type="button">Αποθήκευση</button></div>
+  </div>
+</section>
 <!-- v1.4: menu ☰ (only when Google Drive is configured in config.js) -->
 <section id="menu" class="hide" role="dialog" aria-modal="true" aria-label="Μενού">
   <div class="sh"><h2>Μενού</h2><p id="mnState" class="muted"></p>
@@ -132,7 +142,7 @@
 <div id="snack" class="hide" role="status"><span id="snackTxt"></span><button id="snackUndo" type="button">Αναίρεση</button></div>
 <input id="file" type="file" class="hide">
 <input id="vbfile" type="file" class="hide">
-<p id="ver" class="ver">εφαρμογή 1.6</p>
+<p id="ver" class="ver">εφαρμογή 1.7</p>
 <script src="config.js"></script>
 <script src="shell.js"></script>
 <script src="drive.js"></script>

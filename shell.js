@@ -1,4 +1,7 @@
-// PulmoRecords κινητό - shell.js v1.6 (night 10->11/12/2026: version only, the viewer of vb.js v1.1); v1.5 (night 09->10/12/2026, TONIGHT.md §3): hooks for vb.js (virtual bronchoscopy step by step,
+// PulmoRecords κινητό - shell.js v1.7 (night 10->11/12/2026, go-pleural-o2 §3 + §4), both ONLY on this phone, encrypted like «Ενέργειες»:
+//   «Τι άλλαξε από χθες» = the file compared with the last one this phone displayed before today (IndexedDB 'snap'; per AdmID; no
+//   lab values; > 7 days or discharged = removed); «Οξυγόνο» = the doctor's own O2 entries per admission (IndexedDB 'o2').
+// v1.6 (night 10->11/12/2026: version only, the viewer of vb.js v1.1); v1.5 (night 09->10/12/2026, TONIGHT.md §3): hooks for vb.js (virtual bronchoscopy step by step,
 //   own IndexedDB «prmvb»): the patient page calls PRMVB.decorate, unlock -> PRMVB.onUnlock (14 days / unticked), lock ->
 //   PRMVB.onLock, list -> PRMVB.onList, «Διαγραφή δεδομένων» -> PRMVB.wipe too, Android back closes the viewer first.
 //   PRMSHELL.data() / touch() for vb.js. Nothing else changes; SHELL_API stays 1.
@@ -32,7 +35,7 @@
 //   Auto-lock after 5 min idle or in the background; 5 wrong passwords -> 30 s wait. No network calls, no analytics.
 (function () {
   'use strict';
-  var SHELL_API = 1, VERSION = '1.6';
+  var SHELL_API = 1, VERSION = '1.7';
   var qs = new URLSearchParams(location.search);
   var LOCK_MS = Math.min(300000, (parseInt(qs.get('locksec'), 10) || 300) * 1000);   // tests may only shorten it
   var MAX_FAIL = 5, WAIT_MS = 30000;
@@ -199,6 +202,7 @@
   }
   function tdUndo() {
     if (!UNDO || !TODO) return;
+    if (UNDO.fn) { var fn = UNDO.fn; UNDO = null; snackHide(); fn(); return; }   // v1.7: O2
     var A = TODO.items[UNDO.k] || (TODO.items[UNDO.k] = []);
     A.splice(Math.min(UNDO.i, A.length), 0, UNDO.it);
     UNDO = null; snackHide();
@@ -263,7 +267,239 @@
     sheetClose();
     todoSave(); todoDraw();
   }
-  function todoReset() { FKEY = null; FENV = null; TODO = null; TDCUR = null; UNDO = null; SEEN = null; NEWS = {}; CURNEW = []; snackHide(); sheetClose(); }
+  function todoReset() { O2 = null; SNAP = null; CHG = {}; O2CUR = null; CHCUR = null; o2Close(); FKEY = null; FENV = null; TODO = null; TDCUR = null; UNDO = null; SEEN = null; NEWS = {}; CURNEW = []; snackHide(); sheetClose(); }
+
+  // ------------------------------------------------------------ v1.7 (go-pleural-o2 §4): «Οξυγόνο» - ONLY on this phone, encrypted
+  //   O2.items['pid_AdmID'] = [{id, k: 'l' nasal L/min | 'v' Venturi % | 'n' without, x, t: 'YYYY-MM-DD HH:MM'}], oldest first
+  var O2 = null, O2MSG = '', O2CUR = null, O2SEL = null, SNAP = null, CHG = {}, CHCUR = null;
+  var O2_SETS = [['l', 'Ρινικά (L/min)', [0.5, 1, 2, 3, 4, 5, 6]], ['v', 'Venturi (FiO2 %)', [24, 28, 31, 35, 40, 50, 60]]];
+  var O2_CSS = '.tlm .oxh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }.tlm .oxh h3 { margin: 0; }.tlm .oxadd { min-height: 44px; border: 0; border-radius: 999px; padding: 0 18px; background: #2C2C2A; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }' +
+    '.tlm .oxn { font-size: 16px; margin: 6px 0; }.tlm .oxn b { font-size: 18px; }.tlm .oxn small, .tlm .oxf { font-size: 14px; color: #5F5E5A; }.tlm .oxl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }' +
+    '.tlm .ox { display: inline-flex; align-items: center; border-radius: 999px; padding-left: 13px; min-height: 44px; font-size: 14.5px; font-weight: 600; }.tlm .ox button { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font-size: 16px; padding: 0; cursor: pointer; }.tlm .oxa { color: #5F5E5A; }' +
+    '.tlm .ox.l { background: #E3EEF9; color: #123F6B; }.tlm .ox.v { background: #FAEEDA; color: #633806; }.tlm .ox.n { background: #E3F3DC; color: #27500A; }' +
+    '.tlm .card.chc { border: 2px solid #C5DB3F; background: #FCFEF0; }.tlm .chh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin-bottom: 4px; }.tlm .chh h3 { margin: 0; }.tlm .chh span { font-size: 14px; color: #5F5E5A; }' +
+    '.tlm .chl { list-style: none; margin: 0; padding: 0; }.tlm .chl li { display: flex; gap: 10px; border-top: 1px solid #E2E1DC; padding: 7px 0; font-size: 15px; overflow-wrap: anywhere; }.tlm .chl i { flex: none; width: 20px; text-align: center; font-style: normal; font-weight: 700; font-size: 17px; line-height: 1.3; }.tlm .chl span { min-width: 0; }' +
+    '.tlm .i1 { color: #27690F; }.tlm .i2 { color: #185FA5; }.tlm .i3 { color: #27690F; }.tlm .i4 { color: #5F5E5A; }' +
+    ':host(.dark) .tlm .oxadd { background: #DDF25C; color: #2C2C2A; }:host(.dark) .tlm .oxn small, :host(.dark) .tlm .oxf, :host(.dark) .tlm .oxa, :host(.dark) .tlm .chh span, :host(.dark) .tlm .i4 { color: #B4B2A9; }' +
+    ':host(.dark) .tlm .ox.l { background: #17324D; color: #B9D7F5; }:host(.dark) .tlm .ox.v { background: #4A3510; color: #FAC775; }:host(.dark) .tlm .ox.n { background: #1F3D1B; color: #CFEFC6; }' +
+    ':host(.dark) .tlm .card.chc { border-color: #A9BF3A; background: #2A2D1D; }:host(.dark) .tlm .chl li { border-top-color: #44443F; }:host(.dark) .tlm .i1, :host(.dark) .tlm .i3 { color: #A9DC8F; }:host(.dark) .tlm .i2 { color: #85B7EB; }';
+  function recLoad(k, fmt, pw) {     // an encrypted record of this phone; after a new file (new salt) with the key of the old one
+    return dbGet(k).then(function (rec) {
+      if (!rec || rec.fmt !== fmt) return null;
+      if (rec.salt === FENV.kdf.salt) return decJson(FKEY, rec);
+      return keyFor(pw, rec.salt, rec.iter).then(function (q) { return decJson(q, rec); });
+    });
+  }
+  function recSave(k, fmt, obj) {
+    if (!obj || !FKEY || !FENV) return Promise.resolve();
+    var key = FKEY;
+    return encJson(key, FENV, obj, fmt).then(function (rec) { if (FKEY === key) return dbPut(k, rec); }).catch(function () {});
+  }
+  function curAdms() {               // {pid_AdmID: 1} of the file, or null when the file has no list
+    if (!DATA || !DATA.round || !DATA.round.pids) return null;
+    var c = {};
+    (DATA.patients || []).forEach(function (p) { if (p.round && p.round.adm) c[p.pid + '_' + p.round.adm] = 1; });
+    return c;
+  }
+  function o2Load(pw) {
+    O2MSG = '';
+    return recLoad('o2', 'O2V1', pw).catch(function () { O2MSG = 'Οι καταχωρήσεις O2 που ήταν στο κινητό δεν άνοιξαν με αυτόν τον κωδικό· η λίστα ξεκινά από την αρχή.'; return null; }).then(function (o) {
+      O2 = o && o.items ? o : { v: 1, items: {} };
+      var c = curAdms();
+      if (c) Object.keys(O2.items).forEach(function (k) { if (!c[k]) delete O2.items[k]; });    // discharged
+      return o2Store();
+    });
+  }
+  function o2Store() { return recSave('o2', 'O2V1', O2); }
+  function o2Txt(e) { return e.k === 'n' ? 'χωρίς O2' : e.k === 'v' ? 'Venturi ' + e.x + '%' : String(e.x).replace('.', ',') + ' L'; }
+  function o2When(e) { return dmShort(e.t) + ' ' + e.t.slice(11, 16); }
+  function o2N() {
+    var o = {};
+    if (O2) Object.keys(O2.items).forEach(function (k) { var A = O2.items[k], e = A[A.length - 1]; if (e) o[Number(k.split('_')[0])] = { k: e.k, t: (e.k === 'l' ? 'O2 ' : '') + o2Txt(e) }; });
+    return o;
+  }
+  function o2Slot(el, info) {
+    if (!O2 || !el) return;
+    O2CUR = { el: el, info: info };
+    o2Draw();
+    el.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('[data-o2add]')) o2Open();
+      else if (t.closest('[data-o2x]')) o2Del(t.closest('[data-o2x]').getAttribute('data-o2x'));
+    });
+  }
+  function o2Draw() {
+    if (!O2CUR || !O2) return;
+    var A = O2.items[todoKey(O2CUR.info)] || [], e = A[A.length - 1], L = A.slice(-12), h = '<div class="card hsp"><div class="oxh"><h3>Οξυγόνο</h3><button type="button" class="oxadd" data-o2add="1">+ O2</button></div>';
+    if (O2MSG) h += '<div class="tdmsg">' + esc(O2MSG) + '</div>';
+    h += e ? '<div class="oxn">Τώρα: <b>' + esc(o2Txt(e)) + '</b> <small>· από ' + esc(o2When(e)) + '</small></div>' : '<div class="oxn"><small>Καμία καταχώρηση.</small></div>';
+    if (L.length) h += '<div class="oxl">' + L.map(function (x) {
+      var same = A.filter(function (y) { return y.t.slice(0, 10) === x.t.slice(0, 10); }).length > 1;
+      return '<span class="ox ' + esc(x.k) + '">' + esc((same ? o2When(x) : dmShort(x.t)) + ' ' + (x.k === 'n' ? 'χωρίς' : o2Txt(x))) + '<button type="button" data-o2x="' + esc(x.id) + '" aria-label="Αφαίρεση: ' + esc(o2When(x) + ' ' + o2Txt(x)) + '">✕</button></span>';
+    }).join('<span class="oxa" aria-hidden="true">→</span>') + '</div>';
+    if (A.length > L.length) h += '<div class="oxf">και ' + (A.length - L.length) + ' παλαιότερες</div>';
+    O2CUR.el.innerHTML = h + '<div class="oxf">Μόνο στο κινητό σου · δεν αποθηκεύεται στο PulmoRecords</div></div>';
+  }
+  function o2Changed() { o2Store(); chgAll(); o2Draw(); chgDraw(); }
+  function o2Del(id) {
+    var k = todoKey(O2CUR.info), A = O2.items[k] || [], i = A.map(function (x) { return x.id; }).indexOf(id);
+    if (i < 0) return;
+    var it = A.splice(i, 1)[0];
+    if (!A.length) delete O2.items[k];
+    o2Changed();
+    UNDO = { fn: function () { o2Put(k, it); o2Changed(); } };
+    snack('Αφαιρέθηκε: ' + o2When(it) + ' ' + o2Txt(it));
+  }
+  function o2Put(k, it) { var A = O2.items[k] || (O2.items[k] = []); A.push(it); A.sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : 0; }); }
+  function o2Open() {
+    if (!O2CUR) return;
+    O2SEL = null;
+    $('o2Who').textContent = O2CUR.info.name || ''; $('o2Msg').textContent = '';
+    $('o2Opts').innerHTML = O2_SETS.map(function (g) {
+      return '<h3>' + esc(g[1]) + '</h3><div class="o2g" role="group" aria-label="' + esc(g[1]) + '">' + g[2].map(function (x) { return '<button type="button" class="o2b" aria-pressed="false" data-k="' + g[0] + '" data-x="' + x + '">' + String(x).replace('.', ',') + (g[0] === 'v' ? '%' : '') + '</button>'; }).join('') + '</div>';
+    }).join('') + '<div class="o2g one"><button type="button" class="o2b" aria-pressed="false" data-k="n" data-x="0">Χωρίς O2</button></div>';
+    $('o2Time').value = nowStamp().replace(' ', 'T');
+    $('o2sh').classList.remove('hide'); document.body.classList.add('noscroll');
+  }
+  function o2Close() { $('o2sh').classList.add('hide'); document.body.classList.remove('noscroll'); O2SEL = null; }
+  function o2Pick(b) {
+    [].forEach.call($('o2Opts').querySelectorAll('.o2b'), function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    O2SEL = { k: b.getAttribute('data-k'), x: Number(b.getAttribute('data-x')) }; $('o2Msg').textContent = '';
+  }
+  function o2Save() {
+    if (!O2CUR || !O2) return o2Close();
+    var t = String($('o2Time').value || '').replace('T', ' ').slice(0, 16);
+    if (!O2SEL) { $('o2Msg').textContent = 'Επιλέξτε L/min, Venturi ή «Χωρίς O2».'; return; }
+    if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t)) { $('o2Msg').textContent = 'Δώστε ημερομηνία και ώρα.'; return; }
+    if (t > nowStamp()) { $('o2Msg').textContent = 'Η ώρα είναι στο μέλλον.'; return; }
+    var k = todoKey(O2CUR.info), it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), k: O2SEL.k, x: O2SEL.x, t: t };
+    O2MSG = '';
+    o2Put(k, it); o2Close(); o2Changed();
+    UNDO = { fn: function () { O2.items[k] = (O2.items[k] || []).filter(function (x) { return x.id !== it.id; }); if (!O2.items[k].length) delete O2.items[k]; o2Changed(); } };
+    snack('Αποθηκεύτηκε: ' + o2Txt(it));
+  }
+
+  // ------------------------------------------------------------ v1.7 (go-pleural-o2 §3): «Τι άλλαξε από χθες» - ONLY on this phone, encrypted
+  //   SNAP = {v, base, cur}; one = {day: shown on, built: export time, adm: {pid_AdmID: digest}}. cur = the last file shown today;
+  //   on the first opening of a later day it becomes the base of the comparison. Lab values are not in the digest.
+  function nd(t) {                   // an alert / pending text without the changing numbers (lab values are never shown here)
+    return String(t || '').replace(/\s*\([^()]*\d[^()]*\)/g, '').replace(/\b(Na|K|Ca|Mg|CRP|PCT|Cr|WBC|Hb|PLT|INR|LDH|AST|ALT|pH|eGFR|CrCl)(\s*[:=]?\s*[<>]?\s*\d[\d.,]*)(\s*(?:→|->)\s*\d[\d.,]*)*/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+  function akey(t) { return norm(nd(t)).replace(/\d+([.,]\d+)?/g, '#'); }
+  function parts(t) { return String(t || '').split(/(?:[.;]\s+|\n+|\s·\s)/).map(function (x) { return x.replace(/[.;\s]+$/, '').trim(); }).filter(Boolean); }
+  function digest(r) {
+    var X = r.hx || {}, m = /^\(από «Αγωγή νοσηλείας»\)\s*(.*)$/.exec(r.abx || '');
+    return {
+      pf: (r.pf || []).map(function (f) { return { id: f.id, d: f.d, vt: f.vt || '', cy: f.cyt || '', cu: f.cult || '', h: hsh([f.side, f.app, f.kv, f.c, f.g]) }; }),
+      img: X.img ? { d: X.img.d, t: X.img.t || '', c: X.img.c || '' } : null,
+      ax: (r.ax || []).map(function (a) { return { id: a.id, n: a.n, a: a.a, b: a.b || '', r: a.r || '' }; }),
+      md: m ? m[1].split(' / ').map(function (x) { return x.trim(); }).filter(Boolean) : [],
+      mi: (r.mi || []).map(function (a) { return { id: a.id, n: a.n, d: a.d, f: a.f, t: a.t || '' }; }),
+      pe: parts((X.pend || {}).t), al: r.alert ? [nd(r.alert)] : [], nt: (r.nts || []).map(function (a) { return a[0]; }),
+      cd: (r.cd || []).map(function (c) { var l = (c.o || [])[(c.o || []).length - 1]; return { id: c.id, rem: c.rem || '', l: l || null }; })
+    };
+  }
+  function snapLoad(pw) {
+    CHG = {};
+    return recLoad('snap', 'SNP1', pw).catch(function () { return null; }).then(function (s) {
+      SNAP = s && s.v === 1 ? s : { v: 1, base: null, cur: null };
+      snapTurn();
+      chgAll();
+      return recSave('snap', 'SNP1', SNAP);
+    });
+  }
+  function snapTurn() {
+    var T = todayStr(), c = curAdms(), now = { day: T, built: DATA.built, adm: {} };
+    if (SNAP.cur && SNAP.cur.day < T) { SNAP.base = SNAP.cur; SNAP.cur = null; }
+    if (DATA.round && DATA.round.chg) {
+      (DATA.patients || []).forEach(function (p) { if (p.round && p.round.adm) now.adm[p.pid + '_' + p.round.adm] = digest(p.round); });
+      SNAP.cur = now;
+    }
+    if (SNAP.base && SNAP.base.day < addDays(T, -7)) SNAP.base = null;
+    if (SNAP.base && c) Object.keys(SNAP.base.adm).forEach(function (k) { if (!c[k]) delete SNAP.base.adm[k]; });     // discharged
+  }
+  function li(ic, html) { return [ic, html]; }       // 1 new · 2 changed · 3 final / closed · 4 removed
+  function B(t) { return '<b>' + esc(t) + '</b> '; }
+  function byId(A) { var o = {}; A.forEach(function (x) { o[x.id] = x; }); return o; }
+  function diff(a, b, r, k) {        // a = digest then, b = digest now, r = the round values now
+    var L = [], q;
+    q = byId(a.pf);
+    b.pf.forEach(function (f) {
+      var o = q[f.id], h = 'Πλευριτικό υγρό ' + dmShort(f.d) + ':';
+      if (!o) { L.push(li(1, B(h) + esc(f.vt || 'νέο αποτέλεσμα'))); return; }
+      var d = [];
+      if (o.vt !== f.vt) d.push(f.vt);
+      if (o.cy !== f.cy) d.push('κυτταρολογική: ' + (f.cy || '–'));
+      if (o.cu !== f.cu) d.push('καλλιέργεια: ' + (f.cu || '–'));
+      if (!d.length && o.h !== f.h) d.push('διορθώθηκαν τιμές');
+      if (d.length) L.push(li(2, B(h) + esc(d.join(' · '))));
+    });
+    q = byId(b.pf); a.pf.forEach(function (f) { if (!q[f.id]) L.push(li(4, B('Πλευριτικό υγρό ' + dmShort(f.d) + ':') + 'διαγράφηκε')); });
+    if (b.img && JSON.stringify(a.img) !== JSON.stringify(b.img)) L.push(li(a.img && a.img.d === b.img.d && a.img.t === b.img.t ? 2 : 1, B((b.img.t || 'Απεικόνιση') + ' ' + dmShort(b.img.d) + ':') + esc(b.img.c)));
+    // antibiotics: a stop and a start together = one line
+    var on = [], off = [], chg = [], qa = byId(a.ax), qb = byId(b.ax), br = function (x) { x = x.filter(Boolean); return x.length ? ' (' + esc(x.join(', ')) + ')' : ''; };
+    b.ax.forEach(function (x) { var o = qa[x.id]; if (!o) on.push(x); else { if (o.n !== x.n) chg.push([o, x]); if (!o.b && x.b) off.push(x); else if (o.b && !x.b) on.push(x); } });
+    a.ax.forEach(function (x) { if (!qb[x.id]) off.push({ n: x.n, gone: 1 }); });
+    var nm = function (A) { return A.map(function (x) { return x.n; }).join(' + '); }, live = on.filter(function (x) { return !x.b; }), past = on.filter(function (x) { return x.b; });
+    var rs = function (A) { var o = {}; A.forEach(function (x) { if (x.r) o[x.r] = 1; }); return Object.keys(o).join(', '); };
+    if (live.length && off.length) L.push(li(2, B('Αντιβίωση:') + esc(nm(off)) + ' → ' + esc(nm(live)) + br([dmShort(live[live.length - 1].a), rs(live)])));
+    else {
+      live.forEach(function (x) { L.push(li(1, B('Αντιβίωση:') + 'έναρξη ' + esc(x.n) + br([dmShort(x.a), x.r]))); });
+      off.forEach(function (x) { L.push(li(4, B('Αντιβίωση:') + (x.gone ? 'διαγράφηκε ' + esc(x.n) : 'διακοπή ' + esc(x.n) + br([dmShort(x.b), x.r])))); });
+    }
+    past.forEach(function (x) { L.push(li(1, B('Αντιβίωση:') + esc(x.n) + ' (' + dmShort(x.a) + '–' + dmShort(x.b) + ')')); });
+    chg.forEach(function (c) { L.push(li(2, B('Αντιβίωση:') + esc(c[0].n) + ' → ' + esc(c[1].n))); });
+    if (!a.ax.length && !b.ax.length) {
+      b.md.forEach(function (x) { if (a.md.indexOf(x) < 0) L.push(li(1, B('Αντιβίωση:') + esc(x))); });
+      a.md.forEach(function (x) { if (b.md.indexOf(x) < 0) L.push(li(4, B('Αντιβίωση:') + esc(x))); });
+    }
+    q = byId(a.mi);
+    b.mi.forEach(function (m) {
+      var o = q[m.id], n = m.n + ' ' + dmShort(m.d);
+      if (m.f) { if (!o || !o.f || o.t !== m.t) L.push(li(o && !o.f ? 3 : o ? 2 : 1, B(n + ':') + esc(m.t ? m.t + ' (τελικό)' : 'τελικό'))); }
+      else if (!o) L.push(li(1, m.t ? B(n + ':') + esc(m.t) : B('Σε αναμονή:') + esc(n)));
+      else if (o.t !== m.t || o.f) L.push(li(2, B(n + ':') + esc(m.t || 'σε αναμονή')));
+    });
+    q = byId(b.mi); a.mi.forEach(function (m) { if (!q[m.id]) L.push(li(4, B(m.n + ' ' + dmShort(m.d) + ':') + 'διαγράφηκε')); });
+    var keys = function (A) { return A.map(akey); }, pa = keys(a.pe), pb = keys(b.pe);
+    b.pe.forEach(function (x, i) { if (pa.indexOf(pb[i]) < 0) L.push(li(1, B('Εκκρεμότητα:') + esc(nd(x)))); });
+    a.pe.forEach(function (x, i) { if (pb.indexOf(pa[i]) < 0) L.push(li(3, B('Έκλεισε εκκρεμότητα:') + esc(nd(x)))); });
+    pa = keys(a.al); pb = keys(b.al);
+    b.al.forEach(function (x, i) { if (pa.indexOf(pb[i]) < 0) L.push(li(1, B('Προσοχή:') + esc(x))); });
+    a.al.forEach(function (x, i) { if (pb.indexOf(pa[i]) < 0) L.push(li(4, 'Έκλεισε: «' + esc(x) + '»')); });
+    var nn = (r.nts || []).filter(function (x) { return a.nt.indexOf(x[0]) < 0; });
+    if (nn.length) L.push(li(1, nn.length + (nn.length === 1 ? ' νέα σημείωση' : ' νέες σημειώσεις') + ' · ' + esc(dmShort(nn[nn.length - 1][1]) + ' ' + nn[nn.length - 1][1].slice(11, 16))));
+    q = byId(a.cd);
+    (r.cd || []).forEach(function (c) {
+      var o = q[c.id], l = (c.o || [])[(c.o || []).length - 1];
+      if (!o) L.push(li(1, B('Παροχέτευση:') + 'τοποθέτηση ' + esc([dmShort(c.ins), c.side].filter(Boolean).join(', '))));
+      if (l && (!o || JSON.stringify(o.l) !== JSON.stringify(l))) L.push(li(o && o.l ? 2 : 1, B('Παροχέτευση:') + (o && o.l ? o.l[1] + ' → ' : '') + l[1] + ' ml / 24ω (' + dmShort(l[0]) + ')'));
+      if (c.rem && !(o && o.rem)) L.push(li(3, B('Παροχέτευση:') + 'αφαιρέθηκε ' + dmShort(c.rem)));
+    });
+    var A = (O2 && O2.items[k]) || [], e = A[A.length - 1], old = A.filter(function (x) { return x.t.slice(0, 10) <= SNAP.base.day; }), p = old[old.length - 1];
+    if (e && e !== p && !(p && p.k === e.k && p.x === e.x)) L.push(li(p ? 2 : 1, B('O2') + '(δικό σου): ' + (p ? esc(o2Txt(p)) + ' → ' : '') + esc(o2Txt(e)) + ' (' + esc(o2When(e)) + ')'));
+    return L;
+  }
+  function chgAll() {                // {pid: {k, L} or {k, isNew}}
+    CHG = {};
+    if (!SNAP || !SNAP.base || !DATA || !DATA.round || !DATA.round.chg) return;
+    (DATA.patients || []).forEach(function (p) {
+      if (!p.round || !p.round.adm) return;
+      var k = p.pid + '_' + p.round.adm, o = SNAP.base.adm[k];
+      if (!o) { CHG[p.pid] = { k: k, isNew: 1, L: [] }; return; }
+      var L = diff(o, digest(p.round), p.round, k);
+      if (L.length) CHG[p.pid] = { k: k, L: L };
+    });
+  }
+  function chgN() { var o = {}; Object.keys(CHG).forEach(function (p) { o[p] = CHG[p].isNew ? 'new' : CHG[p].L.length; }); return o; }
+  function chgSlot(el, info) { CHCUR = { el: el, info: info }; chgDraw(); }
+  function chgDraw() {
+    if (!CHCUR) return;
+    var c = CHG[CHCUR.info.pid], IC = ['', '＋', '↺', '✓', '−'], TX = ['', 'νέο', 'άλλαξε', 'ολοκληρώθηκε', 'αφαιρέθηκε'];
+    if (!c || c.isNew || !c.L.length) { CHCUR.el.innerHTML = ''; return; }
+    CHCUR.el.innerHTML = '<div class="card hsp chc"><div class="chh"><h3>Τι άλλαξε από χθες</h3><span>σε σχέση με ' + esc(dmShort2(SNAP.base.built)) + '</span></div><ul class="chl">' +
+      c.L.map(function (x) { return '<li><i class="i' + x[0] + '" role="img" aria-label="' + TX[x[0]] + '">' + IC[x[0]] + '</i><span>' + x[1] + '</span></li>'; }).join('') + '</ul></div>';
+  }
 
   // ------------------------------------------------------------ v1.4 (item 9): red dot «νέο» - ONLY on this phone, encrypted
   //   SEEN.p[pid] = {a: AdmID or null, f: {section: fingerprint}} = what was in the file when the doctor last OPENED the patient.
@@ -325,7 +561,7 @@
   function newTxt(n) { return n + (n === 1 ? ' νέο' : ' νέα'); }
   function dotHtml(n) { return '<span class="nd" aria-hidden="true"></span><span class="ndt">' + newTxt(n) + '</span>'; }
   var DOT_CSS = '.nd{display:inline-block;width:12px;height:12px;border-radius:50%;background:#D92D20;margin:0 4px 0 8px;vertical-align:middle;flex:none}' +
-    '.ndt{color:#B42318;font-size:13px;font-weight:700;vertical-align:middle;white-space:nowrap}.tab .nd{margin-right:0}' +
+    '.ndt{color:#B42318;font-size:14px;font-weight:700;vertical-align:middle;white-space:nowrap}.tab .nd{margin-right:0}' +
     ':host(.dark) .nd{background:#FF6B6B}:host(.dark) .ndt{color:#FF9C8F}';
   function markPage(root) {     // the renderer redraws on every tab tap -> marks again
     if (!CURNEW.length) return;
@@ -351,6 +587,7 @@
     window.PRMTEST = window.PRMTEST || {};
     window.PRMTEST.today = function (d) { TESTDAY = d; if (TODO) { todoTidy(); return todoSave().then(function () { return true; }); } return Promise.resolve(false); };
     window.PRMTEST.todo = function () { return TODO; };
+    window.PRMTEST.o2 = function () { return O2; }; window.PRMTEST.snap = function () { return SNAP; }; window.PRMTEST.chg = function () { return CHG; };
   }
 
   // ------------------------------------------------------------ v1.1: keep the stored file when Android runs short of space
@@ -458,7 +695,7 @@
       if (!(data.rendererApi <= SHELL_API) || !data.renderer) { show('scrOld'); return; }
       return loadRenderer(data.renderer).then(function () {
         if (!window.TLR || !(window.TLR.api <= SHELL_API)) { show('scrOld'); return; }
-        return todoLoad(pw).catch(function () {}).then(function () { return seenLoad(pw).catch(function () {}); }).then(function () { if (DATA) { listScreen(); if (window.PRMVB) window.PRMVB.onUnlock(); } });   // v1.3; v1.4: «νέο»; v1.5: vb
+        return todoLoad(pw).catch(function () {}).then(function () { return o2Load(pw).catch(function () {}); }).then(function () { return snapLoad(pw).catch(function () {}); }).then(function () { return seenLoad(pw).catch(function () {}); }).then(function () { if (DATA) { listScreen(); if (window.PRMVB) window.PRMVB.onUnlock(); } });   // v1.3; v1.4: «νέο»; v1.5: vb
       });
     }).catch(function (e) {
       $('btnUnlock').disabled = false;
@@ -520,7 +757,7 @@
   function drawRound() {   // v1.2: the renderer draws the cards (same CSS as the patient page, own shadow root)
     var host = $('rlist'), root = host.shadowRoot || host.attachShadow({ mode: 'open' });
     root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}' + DOT_CSS + '</style><div id="app"></div>';
-    try { window.TLR.roundList(DATA, root.getElementById('app'), function (pid) { openPatient(pid, true, 'hosp'); }, { todoN: todoOpen() }); markRound(root); }   // v1.3: «N εκκρεμή»; v1.4: dots
+    try { window.TLR.roundList(DATA, root.getElementById('app'), function (pid) { openPatient(pid, true, 'hosp'); }, { todoN: todoOpen(), chgN: chgN(), o2N: o2N() }); markRound(root); }   // v1.3: «N εκκρεμή»; v1.4: dots
     catch (e) { root.getElementById('app').innerHTML = '<p>Η λίστα δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
   }
   function drawList() {
@@ -548,10 +785,10 @@
     curPid = pid;
     CURNEW = seenOpen(p);   // v1.4: the sections new since the last opening (dots during this visit)
     var host = $('pat'), root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}' + TODO_CSS + DOT_CSS + '</style><div id="app"></div>';
+    root.innerHTML = '<style>' + DATA.renderer.css + ':host{display:block}' + TODO_CSS + O2_CSS + DOT_CSS + '</style><div id="app"></div>';
     TDCUR = null;
     var app = root.getElementById('app');
-    try { window.TLR.render(p, app, { tab: tab, todo: TODO ? todoSlot : null }); markPage(app); }   // v1.3: the renderer calls todoSlot on «Νοσηλεία»
+    try { window.TLR.render(p, app, { tab: tab, todo: TODO ? todoSlot : null, o2: O2 ? o2Slot : null, chg: SNAP ? chgSlot : null }); markPage(app); }   // v1.3: the renderer calls todoSlot on «Νοσηλεία»
     catch (e) { app.innerHTML = '<p>Η σελίδα του ασθενή δεν φορτώθηκε (' + esc(e.message) + ').</p>'; }
     if (window.PRMVB && p.vbPhone) { try { window.PRMVB.decorate(app, p); } catch (e) {} }   // v1.5: «Προβολή βήμα-βήμα» / «Λήψη»
     if (CURNEW.length && window.MutationObserver) new MutationObserver(function () { markPage(app); }).observe(app, { childList: true });   // tab taps redraw
@@ -701,6 +938,9 @@
   $('sheet').addEventListener('change', sheetChange);   // v1.3: «Ενέργειες»
   $('shAdd').addEventListener('click', sheetAdd);
   $('shCancel').addEventListener('click', sheetClose);
+  $('o2Save').addEventListener('click', o2Save);   // v1.7
+  $('o2Cancel').addEventListener('click', o2Close);
+  $('o2Opts').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) o2Pick(b); });
   $('snackUndo').addEventListener('click', tdUndo);
   $('list').addEventListener('click', function (e) { var b = e.target.closest('.row'); if (b) openPatient(Number(b.getAttribute('data-pid')), true); });
   window.addEventListener('popstate', function () {
