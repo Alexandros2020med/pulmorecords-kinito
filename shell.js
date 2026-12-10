@@ -1,4 +1,4 @@
-// PulmoRecords κινητό - shell.js v1.5 (night 09->10/12/2026, TONIGHT.md §3): hooks for vb.js (virtual bronchoscopy step by step,
+// PulmoRecords κινητό - shell.js v1.6 (night 10->11/12/2026: version only, the viewer of vb.js v1.1); v1.5 (night 09->10/12/2026, TONIGHT.md §3): hooks for vb.js (virtual bronchoscopy step by step,
 //   own IndexedDB «prmvb»): the patient page calls PRMVB.decorate, unlock -> PRMVB.onUnlock (14 days / unticked), lock ->
 //   PRMVB.onLock, list -> PRMVB.onList, «Διαγραφή δεδομένων» -> PRMVB.wipe too, Android back closes the viewer first.
 //   PRMSHELL.data() / touch() for vb.js. Nothing else changes; SHELL_API stays 1.
@@ -32,7 +32,7 @@
 //   Auto-lock after 5 min idle or in the background; 5 wrong passwords -> 30 s wait. No network calls, no analytics.
 (function () {
   'use strict';
-  var SHELL_API = 1, VERSION = '1.5';
+  var SHELL_API = 1, VERSION = '1.6';
   var qs = new URLSearchParams(location.search);
   var LOCK_MS = Math.min(300000, (parseInt(qs.get('locksec'), 10) || 300) * 1000);   // tests may only shorten it
   var MAX_FAIL = 5, WAIT_MS = 30000;

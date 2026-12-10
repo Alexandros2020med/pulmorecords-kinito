@@ -1,4 +1,7 @@
-// PulmoRecords κινητό - vb.js v1.0 (shell 1.5, night 09->10/12/2026, TONIGHT.md §3): virtual bronchoscopy step by step on the phone.
+// PulmoRecords κινητό - vb.js v1.1 (shell 1.6, night 10->11/12/2026, TONIGHT.md §2): the file now holds only the
+//   endobronchial view -> picture as large as possible (portrait full width under one thin line; landscape full height, controls in a
+//   column or as a thin bar on the picture, whichever gives the bigger picture), pinch + double-tap zoom (kept while stepping, pan with
+//   one finger, double tap again = fit), swipe = one step only when not zoomed, «Νέα έκδοση – Λήψη (x MB)». v1.0 (shell 1.5, night 09->10/12/2026, TONIGHT.md §3): virtual bronchoscopy step by step on the phone.
 //   Only for the studies the doctor ticked «Στο κινητό» in PulmoRecords: the main file (pulmorecords.prm, export v1.7) then has
 //   patient.vbPhone = [{id, d, tgt, f, sz, h, n, k, v}] and Google Drive has vb_<ID>_<YYYYMMDD>.prm (AES-256-GCM, export vb_phone.py).
 //   - «Σύνοψη»: the existing card «Εικονική βρογχοσκόπηση dd/mm» gets «Προβολή βήμα-βήμα» (stored) or «Λήψη (7 MB)» (not yet).
@@ -105,7 +108,7 @@
       var m = META[e.id], have = m && m.h === e.h, old = m && m.h !== e.h, msg = MSG[e.id];
       h += '<div class="vbpr" data-vbrow="' + e.id + '">' + (L.length > 1 || e.d !== last ? '<span>' + esc(dm(e.d)) + (e.tgt ? ' · ' + esc(e.tgt) : '') + '</span>' : '') +
         (have ? '<button type="button" class="vbpb" data-vbid="' + e.id + '">Προβολή βήμα-βήμα</button>'
-          : '<button type="button" class="vbpb dl" data-vbid="' + e.id + '">' + (old ? 'Λήψη νέας έκδοσης' : 'Λήψη') + ' (' + mb(e.sz) + ')</button><span>' + (old ? '' : 'Προβολή βήμα-βήμα μετά τη λήψη') + '</span>') +
+          : '<button type="button" class="vbpb dl" data-vbid="' + e.id + '">' + (old ? 'Νέα έκδοση – Λήψη' : 'Λήψη') + ' (' + mb(e.sz) + ')</button><span>' + (old ? '' : 'Προβολή βήμα-βήμα μετά τη λήψη') + '</span>') +
         (msg ? '<div class="vbpm ' + (msg[1] || '') + '" role="status">' + esc(msg[0]) + '</div>' : '') + '</div>';
     });
     c.insertAdjacentHTML('beforeend', h);
@@ -235,7 +238,8 @@
     }).join('');
     $('vbPics').innerHTML = (M.pics || []).map(function (q) { return '<figure><img alt="" loading="lazy" src="' + V.urls[q.b] + '"><figcaption>' + esc(q.t) + '</figcaption></figure>'; }).join('');
     $('vbNote').textContent = M.nAll && M.nAll !== M.frames.length ? 'Στο κινητό ' + M.frames.length + ' από ' + M.nAll + ' εικόνες (όλοι οι διχασμοί και το τέλος της διαδρομής)· όλες στο PulmoRecords.' : '';
-    $('vbv').classList.remove('hide');
+    $('vbv').classList.remove('hide', 'lst');
+    zfit();
     document.body.classList.add('noscroll');
     try { history.pushState({ vb: e.id, p: p && p.pid }, '', location.pathname + location.search); } catch (x) {}
     go(0);
@@ -245,6 +249,7 @@
     var F = V.meta.frames, t = performance.now();
     V.i = Math.max(0, Math.min(F.length - 1, n));
     var f = F[V.i], im = $('vbIm');
+    if (!im.onload0) { im.onload0 = 1; im.addEventListener('load', layout); }
     im.src = V.urls[f.b];
     $('vbSl').value = V.i;
     $('vbNm').textContent = f.name || 'Τραχεία';
@@ -277,22 +282,102 @@
     V.urls.forEach(function (u) { URL.revokeObjectURL(u); });
     V = null;
     $('vbIm').removeAttribute('src');
+    P = {}; G = null; tap = null; clearTimeout(lp); AR = 0; zfit();
+    $('vbIm').style.width = $('vbIm').style.height = ''; $('vbv').classList.remove('lside', 'lover', 'lst');
     $('vbBl').innerHTML = ''; $('vbPics').innerHTML = '';
     $('vbv').classList.add('hide');
     document.body.classList.remove('noscroll');
     $('vbPl').textContent = '▶';
     if (!silent && history.state && history.state.vb) history.back();
   }
-  // touch: swipe left / right = one step, long press = play / pause
-  var tx0 = 0, ty0 = 0, tt0 = 0, lp = 0, lpDone = false;
-  function pDown(e) { tx0 = e.clientX; ty0 = e.clientY; tt0 = Date.now(); lpDone = false; clearTimeout(lp); lp = setTimeout(function () { lpDone = true; play(); }, 550); }
-  function pMove(e) { if (Math.abs(e.clientX - tx0) > 12 || Math.abs(e.clientY - ty0) > 12) clearTimeout(lp); }
+  // ------------------------------------------------------------ layout: the bigger picture wins (v1.1)
+  var SIDE_W = 252, AR = 0;
+  function layout() {
+    if (!V) return;
+    var v = $('vbv'), im = $('vbIm'), ar = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : (V.meta.w && V.meta.h ? V.meta.w / V.meta.h : 0);
+    if (!ar) return;
+    var W = v.clientWidth || innerWidth, H = v.clientHeight || innerHeight, land = W > H && W >= 560, m = '';
+    if (land) m = Math.min(W, H * ar) > Math.min(W - SIDE_W, H * ar) + 1 ? 'lover' : 'lside';
+    var key = [m, W, H, ar.toFixed(4)].join();
+    if (key === AR) return;
+    AR = key;
+    v.classList.toggle('lover', m === 'lover'); v.classList.toggle('lside', m === 'lside');
+    if (m) {
+      var w = Math.min(m === 'lover' ? W : W - SIDE_W, H * ar);
+      im.style.width = w + 'px'; im.style.height = (w / ar) + 'px';
+    } else { v.classList.remove('lst'); im.style.width = im.style.height = ''; }
+    zfit();
+  }
+  function list(on) { var v = $('vbv'); on = on === undefined ? !v.classList.contains('lst') : on; v.classList.toggle('lst', on); $('vbLst').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+
+  // ------------------------------------------------------------ zoom: pinch, double tap, pan (v1.1). Z survives a step, not a close / turn
+  var ZMAX = 6, ZTAP = 2.5, Z = { s: 1, x: 0, y: 0 };
+  function zbox() { var st = $('vbStage'), im = $('vbIm'); return { W: st.clientWidth, H: st.clientHeight, w: im.offsetWidth, h: im.offsetHeight, l: im.offsetLeft, t: im.offsetTop }; }
+  function zput() {
+    var b = zbox();
+    if (Z.s <= 1.01) { Z.s = 1; Z.x = Z.y = 0; } else {
+      var cl = function (v, off, size, box) {                        // the picture covers the stage, or stays centred when smaller
+        var z = size * Z.s;
+        return z <= box ? (box - z) / 2 - off : Math.min(-off, Math.max(box - z - off, v));
+      };
+      Z.x = cl(Z.x, b.l, b.w, b.W); Z.y = cl(Z.y, b.t, b.h, b.H);
+    }
+    $('vbIm').style.transform = Z.s === 1 ? '' : 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.s + ')';
+  }
+  function zfit() { Z.s = 1; Z.x = Z.y = 0; $('vbIm').style.transform = ''; }
+  function zat(px, py, s) {                                          // the point under the finger stays under the finger
+    var r = $('vbStage').getBoundingClientRect(), b = zbox(), x = px - r.left - b.l, y = py - r.top - b.t;
+    s = Math.max(1, Math.min(ZMAX, s));
+    Z.x = x - (x - Z.x) * s / Z.s; Z.y = y - (y - Z.y) * s / Z.s; Z.s = s;
+    zput();
+  }
+
+  // touch: swipe left / right = one step (not zoomed), one finger = pan (zoomed), two = pinch, double tap = zoom / fit, long press = play / pause
+  var P = {}, G = null, lp = 0, tap = null;
+  function pts() { return Object.keys(P).map(function (k) { return P[k]; }); }
+  function pinch0() { var q = pts(); G.pinch = { d: Math.max(1, Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y)), cx: (q[0].x + q[1].x) / 2, cy: (q[0].y + q[1].y) / 2 }; }
+  function pDown(e) {
+    if (!V) return;
+    P[e.pointerId] = { x: e.clientX, y: e.clientY };
+    try { $('vbStage').setPointerCapture(e.pointerId); } catch (x) {}
+    clearTimeout(lp);
+    var n = pts().length;
+    if (n === 1) {
+      G = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, multi: false, lp: false, pinch: null };
+      lp = setTimeout(function () { if (G) G.lp = true; play(); }, 550);
+    } else if (n === 2 && G) { G.multi = true; pinch0(); }
+  }
+  function pMove(e) {
+    if (!G || !P[e.pointerId]) return;
+    P[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (G.pinch && pts().length >= 2) {
+      var o = G.pinch; pinch0();
+      Z.x += G.pinch.cx - o.cx; Z.y += G.pinch.cy - o.cy;
+      zat(G.pinch.cx, G.pinch.cy, Z.s * G.pinch.d / o.d);
+      return;
+    }
+    if (Math.abs(e.clientX - G.x) > 12 || Math.abs(e.clientY - G.y) > 12) { G.moved = true; clearTimeout(lp); }
+    if (Z.s > 1 && G.moved) { Z.x += e.clientX - G.lx; Z.y += e.clientY - G.ly; zput(); }
+    G.lx = e.clientX; G.ly = e.clientY;
+  }
   function pUp(e) {
     clearTimeout(lp);
-    if (lpDone || !V) return;
-    var dx = e.clientX - tx0, dy = e.clientY - ty0;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(V.i + (dx < 0 ? 1 : -1));
+    if (!P[e.pointerId]) return;
+    delete P[e.pointerId];
+    var q = pts(), g = G;
+    if (!g) return;
+    if (q.length) { g.pinch = null; g.lx = q[0].x; g.ly = q[0].y; g.moved = true; return; }      // one finger left after a pinch = pan
+    G = null;
+    S.touch();
+    if (!V || g.lp || g.multi) { tap = null; return; }
+    var dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (Z.s === 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { tap = null; go(V.i + (dx < 0 ? 1 : -1)); return; }
+    if (g.moved || Math.abs(dx) > 12 || Math.abs(dy) > 12) { tap = null; return; }
+    var t = Date.now();
+    if (tap && t - tap.t < 350 && Math.abs(tap.x - e.clientX) < 40 && Math.abs(tap.y - e.clientY) < 40) { tap = null; if (Z.s > 1) zfit(); else zat(e.clientX, e.clientY, ZTAP); }
+    else tap = { t: t, x: e.clientX, y: e.clientY };
   }
+  function pCancel(e) { clearTimeout(lp); delete P[e.pointerId]; if (!pts().length) G = null; else if (G) G.pinch = null; }
 
   // ------------------------------------------------------------ «Βρογχοσκοπήσεις στο κινητό» (storage)
   function storeBtn() {
@@ -354,13 +439,15 @@
     });
   });
   $('vbSl').addEventListener('input', function (e) { go(Number(e.target.value)); });
-  $('vbBl').addEventListener('click', function (e) { var b = e.target.closest('.vbb'); if (b && V) go(V.meta.bifs[Number(b.getAttribute('data-k'))].i); });
+  $('vbBl').addEventListener('click', function (e) { var b = e.target.closest('.vbb'); if (b && V) { go(V.meta.bifs[Number(b.getAttribute('data-k'))].i); list(false); } });
   $('vbClose').addEventListener('click', function () { close(false); });
   var st = $('vbStage');
   st.addEventListener('pointerdown', pDown);
   st.addEventListener('pointermove', pMove);
   st.addEventListener('pointerup', pUp);
-  st.addEventListener('pointercancel', function () { clearTimeout(lp); });
+  st.addEventListener('pointercancel', pCancel);
+  window.addEventListener('resize', layout);
+  $('vbLst').addEventListener('click', function () { list(); });
   st.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   $('btnVbStore').addEventListener('click', storeOpen);
   $('vbsClose').addEventListener('click', storeClose);
@@ -381,6 +468,6 @@
     isOpen: function () { return !!V; },
     close: close,
     wipe: function () { close(true); META = {}; return wipeAll(); },
-    test: { times: function () { return TIMES; }, meta: function () { return META; }, go: go, state: function () { return V ? { i: V.i, n: V.meta.frames.length, playing: !!V.timer } : null; } }
+    test: { times: function () { return TIMES; }, meta: function () { return META; }, go: go, state: function () { return V ? { i: V.i, n: V.meta.frames.length, playing: !!V.timer, zoom: Z.s, x: Z.x, y: Z.y } : null; } }
   };
 }());

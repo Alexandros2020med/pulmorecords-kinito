@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<!-- PulmoRecords κινητό - shell v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
+<!-- PulmoRecords κινητό - shell v1.6 (night 10->11/12/2026: bronchoscopy viewer = the endobronchial view only, bigger, with zoom); v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
      viewer #vbv, «Βρογχοσκοπήσεις στο κινητό» #vbStore, images from blob: URLs made on the phone); v1.4 (night 07->08/12/2026: stale-file guard, red dot «νέο», round mode ‹ ›, Google Drive «Ενημέρωση» when config.js is filled in - Google only from accounts.google.com / apis.google.com / www.googleapis.com); v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
      (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
 <header id="bar">
@@ -93,33 +93,33 @@
       <button id="mnClose" class="soft" type="button">Κλείσιμο</button>
     </div></div>
 </section>
-<!-- v1.5: virtual bronchoscopy step by step (vb.js) - the approved desktop viewer, for touch -->
+<!-- v1.5: virtual bronchoscopy step by step (vb.js); v1.6: only the endobronchial view, as large as possible - portrait: one thin line,
+     the picture, the buttons and the slider right under it, then the list; landscape: picture full height (.lside = column on the
+     right, .lover = thin bar on the picture - vb.js takes the one with the bigger picture); pinch / double tap zoom -->
 <section id="vbv" class="hide" role="dialog" aria-modal="true" aria-labelledby="vbTtl">
   <div class="vbtop"><button id="vbClose" class="ghost" type="button">‹ Κλείσιμο</button><div id="vbTtl"></div></div>
-  <div class="vbmain">
-    <div class="vbleft">
-      <div id="vbStage" class="vbimg"><img id="vbIm" alt="Εικόνα της διαδρομής" draggable="false"></div>
-      <div class="vbnow"><span id="vbNm" class="vbnm"></span><span id="vbCn" class="vbcn"></span><div id="vbMt" class="vbmt"></div></div>
-      <div class="vbctl">
-        <button id="vbPb" type="button" aria-label="Προηγούμενος διχασμός">⏮</button><button id="vbP1" type="button" aria-label="Ένα βήμα πίσω">◀</button>
-        <button id="vbPl" type="button" aria-label="Αναπαραγωγή">▶</button><button id="vbN1" type="button" aria-label="Ένα βήμα μπροστά">▶|</button>
-        <button id="vbNb" type="button" aria-label="Επόμενος διχασμός">⏭</button>
-      </div>
-      <input id="vbSl" type="range" min="0" value="0" aria-label="Θέση στη διαδρομή">
+  <div class="vbnow"><span id="vbNm" class="vbnm"></span><span id="vbMt" class="vbmt"></span></div>
+  <div id="vbStage" class="vbimg"><img id="vbIm" alt="Εικόνα της διαδρομής" draggable="false"></div>
+  <div class="vbbar">
+    <div class="vbctl">
+      <button id="vbPb" type="button" aria-label="Προηγούμενος διχασμός">⏮</button><button id="vbP1" type="button" aria-label="Ένα βήμα πίσω">◀</button>
+      <button id="vbPl" type="button" aria-label="Αναπαραγωγή">▶</button><button id="vbN1" type="button" aria-label="Ένα βήμα μπροστά">▶|</button>
+      <button id="vbNb" type="button" aria-label="Επόμενος διχασμός">⏭</button>
     </div>
-    <aside class="vbside">
-      <div id="vbBadge" class="vbbadge"></div>
-      <div id="vbRoute" class="vbroute"></div>
-      <h3>Διχασμοί κατά μήκος της διαδρομής</h3>
-      <div id="vbBl"></div>
-      <div id="vbPics"></div>
-      <p id="vbNote" class="vbhelp"></p>
-      <p class="vbhelp">Χρώματα: <b class="r">κόκκινο</b> = τοίχωμα 0–2 mm από τη βλάβη (η πλευρά προς την οποία στοχεύετε), <b class="g">πράσινο</b> = η βλάβη.
-        Δεξιά στην εικόνα: δέντρο αεραγωγών – διαδρομή <b class="o">πορτοκαλί</b>, ήδη διανυθείσα <b class="y">κίτρινη</b>, θέση <b class="c">γαλάζια σφαίρα</b>· κάτω αξονική /
-        στεφανιαία / οβελιαία CT γύρω από τη θέση με <b class="y">κίτρινο σταυρό</b>.<br>Σάρωση αριστερά / δεξιά = ένα βήμα · παρατεταμένο πάτημα = αναπαραγωγή / παύση ·
-        ⏮ ⏭ προηγούμενος / επόμενος διχασμός.<br>Ονοματολογία Boyden / Yamashita-Kurimoto: αυτόματη πρόταση, επιβεβαιώστε κλινικά. Πρόταση διαδρομής, όχι απόφαση.</p>
-    </aside>
+    <div class="vbslr"><input id="vbSl" type="range" min="0" value="0" aria-label="Θέση στη διαδρομή"><span id="vbCn" class="vbcn"></span></div>
+    <button id="vbLst" type="button" aria-label="Διχασμοί" aria-expanded="false">☰</button>
   </div>
+  <aside class="vbside">
+    <div id="vbBadge" class="vbbadge"></div>
+    <div id="vbRoute" class="vbroute"></div>
+    <h3>Διχασμοί κατά μήκος της διαδρομής</h3>
+    <div id="vbBl"></div>
+    <div id="vbPics"></div>
+    <p id="vbNote" class="vbhelp"></p>
+    <p class="vbhelp">Χρώματα: <b class="r">κόκκινο</b> = τοίχωμα 0–2 mm από τη βλάβη (η πλευρά προς την οποία στοχεύετε), <b class="g">πράσινο</b> = η βλάβη.<br>Δύο δάχτυλα ή
+      διπλό άγγιγμα = μεγέθυνση (μετακίνηση με ένα δάχτυλο, διπλό άγγιγμα ξανά = όλη η εικόνα) · σάρωση αριστερά / δεξιά = ένα βήμα ·
+      παρατεταμένο πάτημα = αναπαραγωγή / παύση · ⏮ ⏭ προηγούμενος / επόμενος διχασμός.<br>Το δέντρο αεραγωγών και η CT είναι στο PulmoRecords.<br>Ονοματολογία Boyden / Yamashita-Kurimoto: αυτόματη πρόταση, επιβεβαιώστε κλινικά. Πρόταση διαδρομής, όχι απόφαση.</p>
+  </aside>
 </section>
 <!-- v1.5: «Βρογχοσκοπήσεις στο κινητό» (space, «Κράτησε», «Αφαίρεση από το κινητό») -->
 <section id="vbStore" class="hide" role="dialog" aria-modal="true" aria-label="Βρογχοσκοπήσεις στο κινητό">
@@ -132,7 +132,7 @@
 <div id="snack" class="hide" role="status"><span id="snackTxt"></span><button id="snackUndo" type="button">Αναίρεση</button></div>
 <input id="file" type="file" class="hide">
 <input id="vbfile" type="file" class="hide">
-<p id="ver" class="ver">εφαρμογή 1.5</p>
+<p id="ver" class="ver">εφαρμογή 1.6</p>
 <script src="config.js"></script>
 <script src="shell.js"></script>
 <script src="drive.js"></script>

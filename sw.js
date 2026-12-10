@@ -1,7 +1,7 @@
-// PulmoRecords κινητό - sw.js v1.5 (night 09->10/12/2026: shell 1.5, + vb.js; the bronchoscopy files are never cached here - they live in
+// PulmoRecords κινητό - sw.js v1.6 (night 10->11/12/2026: new cache name for shell 1.6); v1.5 (night 09->10/12/2026: shell 1.5, + vb.js; the bronchoscopy files are never cached here - they live in
 //   IndexedDB «prmvb», encrypted); v1.4 (night 07->08/12/2026: shell 1.4, + config.js / drive.js; Google requests are never cached); v1.3 (06/12/2026 night: new cache name for shell 1.3); v1.2 (06/12/2026 evening: new cache name for shell 1.2); v1.1 (06/12/2026 day run 2: new cache name for shell 1.1); v1.0 (06/12/2026): offline cache of the SHELL files only (never patient data: the encrypted
 //   file is kept in IndexedDB by shell.js). Cache first; a new version of the shell = a new CACHE name here.
-var CACHE = 'prm-shell-1.5';
+var CACHE = 'prm-shell-1.6';
 var FILES = ['./', 'index.html', 'shell.js', 'shell.css', 'config.js', 'drive.js', 'vb.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
