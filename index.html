@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<!-- PulmoRecords κινητό - shell v1.7 (night 10->11/12/2026: «Τι άλλαξε από χθες», «Οξυγόνο» with the sheet #o2sh - only on the phone, encrypted); v1.6 (night 10->11/12/2026: bronchoscopy viewer = the endobronchial view only, bigger, with zoom); v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
+<!-- PulmoRecords κινητό - shell v1.8 (night 11->12/12/2026: chip «Πρόσφατοι»; «Νοσηλευόμενοι τώρα» shown as «Νοσηλ.» on phones up to 440 px so three chips fit one row from 360 px); v1.7 (night 10->11/12/2026: «Τι άλλαξε από χθες», «Οξυγόνο» with the sheet #o2sh - only on the phone, encrypted); v1.6 (night 10->11/12/2026: bronchoscopy viewer = the endobronchial view only, bigger, with zoom); v1.5 (night 09->10/12/2026: virtual bronchoscopy step by step for the studies ticked «Στο κινητό» - vb.js,
      viewer #vbv, «Βρογχοσκοπήσεις στο κινητό» #vbStore, images from blob: URLs made on the phone); v1.4 (night 07->08/12/2026: stale-file guard, red dot «νέο», round mode ‹ ›, Google Drive «Ενημέρωση» when config.js is filled in - Google only from accounts.google.com / apis.google.com / www.googleapis.com); v1.3 (06/12/2026 night: «Ενέργειες» per inpatient, only on the phone, encrypted; dark names fixed); v1.2 (06/12/2026 evening: chips «Όλοι» / «Νοσηλευόμενοι τώρα» -> «Λίστα ασθενών» drawn by the renderer); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark 19:00-07:00, persistent storage); v1.0 (06/12/2026). Read-only viewer. Contains NO patient data: the data arrive encrypted
      (pulmorecords.prm, chosen from Google Drive with «Ενημέρωση») and are decrypted only in memory after the password. -->
 <header id="bar">
@@ -46,7 +46,7 @@
   <section id="scrList" class="scr hide">
     <input id="q" type="search" placeholder="Επώνυμο, όνομα, ID ή ημ. γέννησης" autocomplete="off" spellcheck="false" aria-label="Αναζήτηση">
     <p id="dataLine" class="muted"></p>
-    <div id="chips" class="chips hide"><button id="chipAll" class="chipf on" type="button" aria-pressed="true">Όλοι</button><button id="chipAdm" class="chipf" type="button" aria-pressed="false">Νοσηλευόμενοι τώρα</button></div>
+    <div id="chips" class="chips hide"><button id="chipAll" class="chipf on" type="button" aria-pressed="true">Όλοι</button><button id="chipAdm" class="chipf" type="button" aria-pressed="false">Νοσηλευόμενοι</button><button id="chipRec" class="chipf hide" type="button" aria-pressed="false">Πρόσφατοι</button></div>
     <div id="list" role="list"></div>
     <div id="rlist" class="hide"></div>
     <div class="actions">
@@ -142,7 +142,7 @@
 <div id="snack" class="hide" role="status"><span id="snackTxt"></span><button id="snackUndo" type="button">Αναίρεση</button></div>
 <input id="file" type="file" class="hide">
 <input id="vbfile" type="file" class="hide">
-<p id="ver" class="ver">εφαρμογή 1.7</p>
+<p id="ver" class="ver">εφαρμογή 1.8</p>
 <script src="config.js"></script>
 <script src="shell.js"></script>
 <script src="drive.js"></script>

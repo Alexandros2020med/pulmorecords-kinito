@@ -1,4 +1,4 @@
-/* PulmoRecords κινητό - shell.css v1.7 (night 10->11/12/2026: sheet «Οξυγόνο» #o2sh); v1.6 (night 10->11/12/2026: #vbv = endobronchial view as large as possible, .lside / .lover in landscape); v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+/* PulmoRecords κινητό - shell.css v1.8 (night 11->12/12/2026: «Πρόσφατοι» .rrow / .rday / .rk); v1.7 (night 10->11/12/2026: sheet «Οξυγόνο» #o2sh); v1.6 (night 10->11/12/2026: #vbv = endobronchial view as large as possible, .lside / .lover in landscape); v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
@@ -196,3 +196,21 @@ html.dark #o2Who { color: #B4B2A9; }
 html.dark .o2b { background: #1C1C1A; color: #ECEBE6; border-color: #55554F; }
 html.dark .o2b.on { background: #DDF25C; color: #2C2C2A; border-color: #DDF25C; }
 html.dark #o2Time { background: #1C1C1A; color: #ECEBE6; border-color: #44443F; color-scheme: dark; }
+
+/* v1.8: «Πρόσφατοι» - one line per patient (~44 px), thin day dividers, small type chip */
+.chips { gap: 6px; }
+.chips .chipf { padding: 8px 11px; font-size: 14px; }
+.chipf .cs { display: none; }
+@media (max-width: 440px) { .chipf .cl { display: none; } .chipf .cs { display: inline; } }
+.row.rrow { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; }
+.rrow .rn { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rrow .rt { flex: 0 0 auto; color: #5F5E5A; font-size: 13.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.rrow .rk { flex: 0 0 auto; min-width: 54px; text-align: center; padding: 1px 8px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: #E6E4DC; color: #3D3D3A; }
+.rrow .rk-h { background: #DCE8F5; color: #1F3F66; }
+.rrow .rk-s { background: #E5F2C9; color: #34480F; }
+.rday { padding: 6px 16px 3px; font-size: 13.5px; color: #5F5E5A; border-bottom: 1px solid #E3E1D9; }
+html.dark .rrow .rt, html.dark .rday { color: #B4B2A9; }
+html.dark .rday { border-bottom-color: #3A3A37; }
+html.dark .rrow .rk { background: #3A3A37; color: #ECEBE6; }
+html.dark .rrow .rk-h { background: #23364D; color: #D6E6F7; }
+html.dark .rrow .rk-s { background: #33421A; color: #E2F2BF; }
