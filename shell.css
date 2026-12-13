@@ -1,4 +1,4 @@
-/* PulmoRecords κινητό - shell.css v1.8 (night 11->12/12/2026: «Πρόσφατοι» .rrow / .rday / .rk); v1.7 (night 10->11/12/2026: sheet «Οξυγόνο» #o2sh); v1.6 (night 10->11/12/2026: #vbv = endobronchial view as large as possible, .lside / .lover in landscape); v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
+/* PulmoRecords κινητό - shell.css v1.9 (night 13->14/12/2026: «Αποστολή σχολίων» #btnSend / #sndsh, «+ Σημείωση» #pnote / #pnsh, chip «Κινητό» .rk-m); v1.8 (night 11->12/12/2026: «Πρόσφατοι» .rrow / .rday / .rk); v1.7 (night 10->11/12/2026: sheet «Οξυγόνο» #o2sh); v1.6 (night 10->11/12/2026: #vbv = endobronchial view as large as possible, .lside / .lover in landscape); v1.5 (night 09->10/12/2026: virtual bronchoscopy viewer #vbv (always dark, as the desktop viewer), «Βρογχοσκοπήσεις στο κινητό» #vbStore); v1.4 (night 07->08/12/2026: data age amber / red, messages, red dot «νέο», round mode bar, menu ☰); v1.3 (06/12/2026 night: «Ενέργειες» sheet + «Αναίρεση» bar; dark: names of the list light, version line 4.5:1); v1.1 (06/12/2026 day run 2: chip «Νοσηλευόμενοι τώρα», dark colours html.dark 19:00-07:00); v1.0 (06/12/2026). Same palette as the laptop «Χρονολόγιο»: warm grey, lime accent. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; }
 body { background: #E9E8E3; color: #2C2C2A; font: 16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; min-height: 100vh; }
@@ -214,3 +214,35 @@ html.dark .rday { border-bottom-color: #3A3A37; }
 html.dark .rrow .rk { background: #3A3A37; color: #ECEBE6; }
 html.dark .rrow .rk-h { background: #23364D; color: #D6E6F7; }
 html.dark .rrow .rk-s { background: #33421A; color: #E2F2BF; }
+/* v1.9 (night 13->14/12/2026): comments -> PulmoRecords */
+button.snd { margin: 0 0 10px; min-height: 44px; font-size: 15px; }
+.rrow .rk + .rk { margin-left: -4px; }
+.rrow .rk-m { background: #FBE7C6; color: #6B3A00; }
+html.dark .rrow .rk-m { background: #4A3510; color: #FAC775; }
+.pnc { background: #fff; border-radius: 14px; padding: 8px 12px 10px; margin: 0 0 10px; }
+.pnh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+.pnadd { min-height: 44px; padding: 0 16px; background: #DDF25C; color: #2C2C2A; font-size: 15px; }
+.pnl { list-style: none; margin: 6px 0 0; padding: 0; }
+.pni { display: flex; align-items: flex-start; gap: 8px; border-top: 1px solid #E2E1DC; padding: 6px 0; }
+.pnt { flex: 1; min-width: 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pnt small { display: block; font-size: 13.5px; color: #5F5E5A; white-space: normal; }
+.pnx { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; background: transparent; color: #5F5E5A; font-size: 18px; }
+.snt, .tlm .snt { color: #5F5E5A; }
+html.dark .pnc { background: #2C2C2A; color: #ECEBE6; }
+html.dark .pni { border-top-color: #3A3A37; }
+html.dark .pnt small, html.dark .pnx, html.dark .snt { color: #B4B2A9; }
+#pnsh, #sndsh { position: fixed; inset: 0; z-index: 21; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+#pnsh .sh, #sndsh .sh { background: #F7F6F2; width: 100%; max-width: 720px; margin: 0 auto; border-radius: 18px 18px 0 0; max-height: 92vh; display: flex; flex-direction: column; padding: 14px 14px calc(env(safe-area-inset-bottom) + 12px); }
+#pnsh h2, #sndsh h2 { margin: 0; font-size: 18px; }
+#pnWho { font-size: 14px; color: #5F5E5A; }
+#pnText { width: 100%; font: 16px/1.4 "Segoe UI", system-ui, Roboto, sans-serif; padding: 10px 12px; border: 1px solid #D3D1C7; border-radius: 12px; min-height: 120px; resize: vertical; background: #fff; color: #2C2C2A; margin: 6px 0; }
+#sndList { overflow-y: auto; flex: 1; margin: 4px 0; -webkit-overflow-scrolling: touch; }
+#sndList h3 { font-size: 15.5px; margin: 10px 0 2px; }
+#sndList .snk { font-size: 13.5px; font-weight: 600; color: #1F3F66; background: #DCE8F5; border-radius: 999px; padding: 1px 8px; }
+.sni { font-size: 15px; border-bottom: 1px solid #E3E1D9; padding: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sni small { display: block; font-size: 13.5px; color: #5F5E5A; white-space: normal; }
+html.dark #pnsh .sh, html.dark #sndsh .sh { background: #2C2C2A; color: #ECEBE6; }
+html.dark #pnWho, html.dark .sni small { color: #B4B2A9; }
+html.dark #pnText { background: #1C1C1A; color: #ECEBE6; border-color: #44443F; }
+html.dark .sni { border-bottom-color: #3A3A37; }
+html.dark #sndList .snk { background: #23364D; color: #D6E6F7; }
