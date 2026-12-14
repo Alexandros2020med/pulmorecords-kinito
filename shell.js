@@ -409,10 +409,6 @@
     if (use && navigator.share) return navigator.share({ files: [use], title: 'PulmoRecords σχόλια', text: txt }).then(function () { return 'shared'; },
       function (e) { if (e && e.name === 'NotAllowedError') return dl(); throw e; });   // v1.9.1: refused -> save to Downloads instead of failing
     return Promise.resolve(dl());
-    var u = URL.createObjectURL(new Blob([f.text], { type: 'application/octet-stream' })), el = document.createElement('a');
-    el.href = u; el.download = f.name; document.body.appendChild(el); el.click();
-    setTimeout(function () { URL.revokeObjectURL(u); el.remove(); }, 4000);
-    return Promise.resolve('download');
   }
   function sendGo() {
     if (!SENDL || !SENDL.length) return sendClose();
@@ -427,7 +423,7 @@
         return Promise.all([todoSave(), pnSave(), dbPut('nlast', f).catch(function () {})]).then(function () {
           sendClose(); sendBtns(); todoDraw(); pnDraw();
           note(how === 'shared' ? 'Στάλθηκαν ' + f.n + ' σχόλια. Στο Drive επιλέξτε τον φάκελο «PulmoRecords σχόλια».' :
-            'Το αρχείο ' + f.name + ' αποθηκεύτηκε στις Λήψεις. Ανεβάστε το στο Drive, φάκελο «PulmoRecords σχόλια».', 'ok');
+            'Το αρχείο ' + f.name + '.txt αποθηκεύτηκε στις Λήψεις. Ανεβάστε το στο Drive, φάκελο «PulmoRecords σχόλια».', 'ok');
         });
       });
     }).catch(function (e) {
