@@ -1,4 +1,4 @@
-// PulmoRecords κινητό - shell.js v1.9 (night 13->14/12/2026, TONIGHT.md parts 1-3): «Αποστολή σχολίων (N)» = the open «Ενέργειες» and the
+// PulmoRecords κινητό - shell.js v1.9.1 (14/12/2026, chat: «Αποστολή σχολίων» gave «Permission denied» -> share as .prn.txt / text/plain first; if Android still refuses, save to Downloads); v1.9 (night 13->14/12/2026, TONIGHT.md parts 1-3): «Αποστολή σχολίων (N)» = the open «Ενέργειες» and the
 //   «Σημείωση» items (+ new «+ Σημείωση» on outpatient pages) go ONE WAY to PulmoRecords as one encrypted file shared to Google Drive
 //   «PulmoRecords σχόλια» (see the v1.9 section); «Πρόσφατοι» shows every kind of the window as chips (export v1.11 kd, + «Κινητό» =
 //   phone comments imported into PulmoRecords); the «νέο» dot of «Απεικόνιση» ignores the new full report text. SHELL_API stays 1.
@@ -41,7 +41,7 @@
 //   Auto-lock after 5 min idle or in the background; 5 wrong passwords -> 30 s wait. No network calls, no analytics.
 (function () {
   'use strict';
-  var SHELL_API = 1, VERSION = '1.9';
+  var SHELL_API = 1, VERSION = '1.9.1';
   var RECENT_DAYS = 14, RECENT_MAX = 20, RECF = false, recY = 0;   // v1.8: «Πρόσφατοι» (one constant each)
   var qs = new URLSearchParams(location.search);
   var LOCK_MS = Math.min(300000, (parseInt(qs.get('locksec'), 10) || 300) * 1000);   // tests may only shorten it
@@ -399,8 +399,16 @@
     var mk = function (name, type) { try { return new File([f.text], name, { type: type }); } catch (e) { return null; } };
     var a = mk(f.name, 'application/octet-stream'), b = mk(f.name + '.txt', 'text/plain');
     var ok = function (x) { try { return !!(x && navigator.canShare && navigator.canShare({ files: [x] })); } catch (e) { return false; } };
-    var use = ok(a) ? a : ok(b) ? b : null;
-    if (use && navigator.share) return navigator.share({ files: [use], title: 'PulmoRecords σχόλια', text: txt }).then(function () { return 'shared'; });
+    var use = ok(b) ? b : ok(a) ? a : null;   // v1.9.1: .prn.txt (text/plain) FIRST - Chrome on Android refused .prn with «Permission denied» (NotAllowedError)
+    var dl = function () {
+      var u = URL.createObjectURL(new Blob([f.text], { type: 'text/plain' })), el = document.createElement('a');
+      el.href = u; el.download = f.name + '.txt'; document.body.appendChild(el); el.click();
+      setTimeout(function () { URL.revokeObjectURL(u); el.remove(); }, 4000);
+      return 'download';
+    };
+    if (use && navigator.share) return navigator.share({ files: [use], title: 'PulmoRecords σχόλια', text: txt }).then(function () { return 'shared'; },
+      function (e) { if (e && e.name === 'NotAllowedError') return dl(); throw e; });   // v1.9.1: refused -> save to Downloads instead of failing
+    return Promise.resolve(dl());
     var u = URL.createObjectURL(new Blob([f.text], { type: 'application/octet-stream' })), el = document.createElement('a');
     el.href = u; el.download = f.name; document.body.appendChild(el); el.click();
     setTimeout(function () { URL.revokeObjectURL(u); el.remove(); }, 4000);
